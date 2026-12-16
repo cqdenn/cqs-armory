@@ -6,7 +6,7 @@ import io.redspace.ironsspellbooks.api.config.DefaultConfig;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.SpellAnimations;
 import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
+import io.redspace.skillcasting.animation.AnimationHolder;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.PlayableSound;
@@ -19,12 +19,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
+import org.jetbrains.annotations.Nullable;
 
 public class ChainHookSpell extends AbstractSpell {
 
@@ -64,17 +64,17 @@ public class ChainHookSpell extends AbstractSpell {
     }
 
     @Override
-    public Optional<PlayableSound> getOnCastSound(CastContext castContext) {
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
         return Optional.of(PlayableSound.standard(SoundRegistry.THROW_DAGGER.get()));
     }
 
     @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
         return SpellAnimations.SLASH_ANIMATION;
     }
 
     @Override
-    public boolean canBeInterrupted(Player player) {
+    public boolean canBeInterrupted(@Nullable LivingEntity livingEntity) {
         return false;
     }
 
@@ -94,7 +94,7 @@ public class ChainHookSpell extends AbstractSpell {
 
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
-        if (castContext.asEntityCaster() instanceof LivingEntity entity) {
+        if (castContext.entityOwner() instanceof LivingEntity entity) {
             ItemStack item = castContext.getCastSource().isFromSlot(EquipmentSlot.OFFHAND) ? entity.getOffhandItem() : entity.getMainHandItem();;
             ScytheProjectile scythe = new ScytheProjectile(level, item, 0, 1, getDuration(castContext));
             scythe.setBaseDamage(entity.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.5);

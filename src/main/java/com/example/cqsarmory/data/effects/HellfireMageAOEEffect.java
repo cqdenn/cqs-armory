@@ -4,7 +4,6 @@ import com.example.cqsarmory.data.DamageData;
 import com.example.cqsarmory.data.entity.ability.HellfireAOEEntity;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -12,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import com.example.cqsarmory.utils.CQtils;
 
 public class HellfireMageAOEEffect extends NonCurableEffect {
     public HellfireMageAOEEffect(MobEffectCategory category, int color) {
@@ -29,7 +29,7 @@ public class HellfireMageAOEEffect extends NonCurableEffect {
         var entities = livingEntity.level().getEntitiesOfClass(LivingEntity.class, new AABB(livingEntity.position(), livingEntity.position()).inflate(radius, radius*2, radius));
 
         for (LivingEntity target : entities) {
-            if (!DamageSources.isFriendlyFireBetween(livingEntity, target) && !livingEntity.isSpectator() && DamageData.get(target).hellfireAOETargetingDelay <= 0) {
+            if (!CQtils.isFriendlyFireBetween(livingEntity, target) && !livingEntity.isSpectator() && DamageData.get(target).hellfireAOETargetingDelay <= 0) {
                 var targetX = target.position().x;
                 var targetY = target.position().y + height;
                 var targetZ = target.position().z;

@@ -8,7 +8,7 @@ import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.SpellAnimations;
 import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
+import io.redspace.skillcasting.animation.AnimationHolder;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.PlayableSound;
@@ -70,12 +70,12 @@ public class IceArrowSpell extends AbstractSpell {
     }
 
     @Override
-    public Optional<PlayableSound> getCastStartSound(CastContext castContext) {
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
         return Optional.of(PlayableSound.standard(SoundEvents.CROSSBOW_LOADING_MIDDLE.value()));
     }
 
     @Override
-    public Optional<PlayableSound> getOnCastSound(CastContext castContext) {
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
         return Optional.of(PlayableSound.standard(SoundRegistry.ARROW_SHOOT_CQ.get()));
     }
 
@@ -88,7 +88,7 @@ public class IceArrowSpell extends AbstractSpell {
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
         IceArrow magicArrow = new IceArrow(level);
-        Entity entity = castContext.asEntityCaster();
+        Entity entity = castContext.entityOwner();
         magicArrow.setOwner(entity);
         magicArrow.setSpellArrow(true);
         magicArrow.setScale(2);
@@ -111,12 +111,12 @@ public class IceArrowSpell extends AbstractSpell {
     /*public float getAOEDamage(int spellLevel, LivingEntity caster) {return getSpellPower(spellLevel, caster) * .185f;}*/
 
     @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
         return SpellAnimations.BOW_CHARGE_ANIMATION;
     }
 
     @Override
-    public AnimationHolder getCastFinishAnimation() {
+    public AnimationHolder provideCastFinishAnimation(CastContext castContext) {
         return AnimationHolder.stop();
     }
 

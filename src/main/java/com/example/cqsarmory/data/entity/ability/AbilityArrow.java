@@ -1,7 +1,6 @@
 package com.example.cqsarmory.data.entity.ability;
 
 import com.example.cqsarmory.registry.EntityRegistry;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -25,6 +24,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.example.cqsarmory.utils.CQtils;
 
 public class AbilityArrow extends AbstractArrow {
     private static final EntityDataAccessor<Float> ID_SCALE = SynchedEntityData.defineId(AbilityArrow.class, EntityDataSerializers.FLOAT);
@@ -153,7 +153,7 @@ public class AbilityArrow extends AbstractArrow {
 
     @Override
     protected boolean canHitEntity(Entity target) {
-        return super.canHitEntity(target) && !DamageSources.isFriendlyFireBetween(getOwner(), target);
+        return super.canHitEntity(target) && !CQtils.isFriendlyFireBetween(getOwner(), target);
     }
 
     @Override

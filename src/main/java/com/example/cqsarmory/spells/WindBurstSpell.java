@@ -7,7 +7,7 @@ import io.redspace.ironsspellbooks.api.config.DefaultConfig;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.SpellAnimations;
 import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
+import io.redspace.skillcasting.animation.AnimationHolder;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.PlayableSound;
 import io.redspace.skillcasting.data.cast.CastType;
@@ -21,7 +21,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.SimpleExplosionDamageCalculator;
@@ -30,6 +29,8 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import net.minecraft.world.entity.LivingEntity;
+import org.jetbrains.annotations.Nullable;
 
 public class WindBurstSpell extends AbstractSpell {
 
@@ -69,22 +70,22 @@ public class WindBurstSpell extends AbstractSpell {
     }
 
     @Override
-    public boolean canBeInterrupted(Player player) {
+    public boolean canBeInterrupted(@Nullable LivingEntity livingEntity) {
         return false;
     }
 
     @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
         return SpellAnimations.ONE_HANDED_VERTICAL_UPSWING_ANIMATION;
     }
 
     @Override
-    public AnimationHolder getCastFinishAnimation() {
+    public AnimationHolder provideCastFinishAnimation(CastContext castContext) {
         return AnimationHolder.pass();
     }
 
     @Override
-    public Optional<PlayableSound> getOnCastSound(CastContext castContext) {
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
         return Optional.of(PlayableSound.standard(SoundRegistry.MACE_CAST_SOUND.get()));
     }
 
@@ -103,7 +104,7 @@ public class WindBurstSpell extends AbstractSpell {
 
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
-        Entity entity = castContext.asEntityCaster();
+        Entity entity = castContext.entityOwner();
         float kb = 1.5f;
 
         ExplosionDamageCalculator explosionDamageCalc = new SimpleExplosionDamageCalculator(

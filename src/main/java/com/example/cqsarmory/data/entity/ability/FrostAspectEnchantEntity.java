@@ -2,7 +2,6 @@ package com.example.cqsarmory.data.entity.ability;
 
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.mobs.frozen_humanoid.FrozenHumanoid;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.util.Mth;
@@ -14,6 +13,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import com.example.cqsarmory.utils.CQtils;
 
 public class FrostAspectEnchantEntity extends FrozenHumanoid {
 
@@ -66,8 +66,8 @@ public class FrostAspectEnchantEntity extends FrozenHumanoid {
         var entities = level.getEntities(this, collider);
         for (Entity entity : entities) {
             double distanceSqr = entity.distanceToSqr(center);
-            if (distanceSqr < radius * radius && entity.canBeHitByProjectile() && !DamageSources.isFriendlyFireBetween(entity, getSummoner()) && Utils.hasLineOfSight(level, center, entity.getBoundingBox().getCenter(), true)) {
-                entity.hurt(new DamageSource(damageSources().damageTypes.getHolder(DamageTypes.EXPLOSION).get(), this, getSummoner()), damage);
+            if (distanceSqr < radius * radius && entity.canBeHitByProjectile() && !CQtils.isFriendlyFireBetween(entity, getOwner()) && Utils.hasLineOfSight(level, center, entity.getBoundingBox().getCenter(), true)) {
+                entity.hurt(new DamageSource(damageSources().damageTypes.getHolder(DamageTypes.EXPLOSION).get(), this, getOwner()), damage);
             }
         }
         MagicManager.spawnParticles(level, ParticleHelper.SNOW_DUST, getX(), getY() + 1, getZ(), 50, 0.2, 0.2, 0.2, 0.2, false);
@@ -84,7 +84,7 @@ public class FrostAspectEnchantEntity extends FrozenHumanoid {
             motion = motion.yRot(offset * i * Mth.DEG_TO_RAD);
 
 
-            FrostAspectEnchantProjectileEntity shard = new FrostAspectEnchantProjectileEntity(level(), getSummoner(), getWeapon());
+            FrostAspectEnchantProjectileEntity shard = new FrostAspectEnchantProjectileEntity(level(), getOwner(), getWeapon());
             shard.setDamage(damage);
             shard.setDeltaMovement(motion);
             shard.setNoGravity(false);

@@ -15,11 +15,11 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
+import org.jetbrains.annotations.Nullable;
 
 public class SkewerSpell extends AbstractSpell {
 
@@ -59,12 +59,12 @@ public class SkewerSpell extends AbstractSpell {
     }
 
     @Override
-    public Optional<PlayableSound> getOnCastSound(CastContext castContext) {
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
         return Optional.of(PlayableSound.standard(SoundRegistry.SPEAR_SKEWER_SOUND.get()));
     }
 
     @Override
-    public boolean canBeInterrupted(Player player) {
+    public boolean canBeInterrupted(@Nullable LivingEntity livingEntity) {
         return false;
     }
 
@@ -86,7 +86,7 @@ public class SkewerSpell extends AbstractSpell {
 
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
-        if (!(castContext.asEntityCaster() instanceof LivingEntity entity)) return;
+        if (!(castContext.entityOwner() instanceof LivingEntity entity)) return;
         Vec3 forward = entity.getLookAngle().scale(2 + (0.5f * castContext.getSkillLevel()));
         float y = !entity.onGround() ? 0.1f : 0.5f;
 

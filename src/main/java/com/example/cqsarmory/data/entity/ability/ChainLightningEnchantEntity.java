@@ -8,7 +8,7 @@ import net.minecraft.world.level.Level;
 
 public class ChainLightningEnchantEntity extends ChainLightning {
     public ChainLightningEnchantEntity(Level level, Entity owner, Entity initialVictim, ItemStack weapon) {
-        super(level, owner, initialVictim);
+        super(level, owner, owner.getBoundingBox().getCenter(), initialVictim);
         setWeapon(weapon);
     }
     ItemStack weapon;

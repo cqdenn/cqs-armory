@@ -18,9 +18,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 
 import java.util.List;
+import org.jetbrains.annotations.Nullable;
 
 public class PerfectTechniqueSpell extends AbstractSpell {
 
@@ -60,7 +60,7 @@ public class PerfectTechniqueSpell extends AbstractSpell {
     }
 
     @Override
-    public boolean canBeInterrupted(Player player) {
+    public boolean canBeInterrupted(@Nullable LivingEntity livingEntity) {
         return false;
     }
 
@@ -75,7 +75,7 @@ public class PerfectTechniqueSpell extends AbstractSpell {
 
     @Override
     public boolean checkPreCastConditions(CastContext castContext) {
-        Entity entity = castContext.asEntityCaster();
+        Entity entity = castContext.entityOwner();
         if (entity != null) {
             if (AbilityData.get(entity).getRage() > 0) return true;
             if (entity instanceof ServerPlayer serverPlayer) {
@@ -88,7 +88,7 @@ public class PerfectTechniqueSpell extends AbstractSpell {
 
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
-        Entity test = castContext.asEntityCaster();
+        Entity test = castContext.entityOwner();
         if (!(test instanceof LivingEntity entity)) return;
         entity.addEffect(new MobEffectInstance(MobEffectRegistry.PERFECT_TECHNIQUE, 200, 0, false, false, true));
     }

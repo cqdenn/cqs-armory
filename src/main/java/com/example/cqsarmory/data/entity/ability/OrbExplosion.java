@@ -2,7 +2,6 @@ package com.example.cqsarmory.data.entity.ability;
 
 import com.example.cqsarmory.registry.EntityRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.AoeEntity;
 import io.redspace.ironsspellbooks.network.particles.FieryExplosionParticlesPacket;
 import net.minecraft.core.particles.ParticleOptions;
@@ -18,6 +17,7 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Optional;
+import com.example.cqsarmory.utils.CQtils;
 
 public class OrbExplosion extends AoeEntity {
 
@@ -74,7 +74,7 @@ public class OrbExplosion extends AoeEntity {
             } else {
                 PacketDistributor.sendToPlayersTrackingEntityAndSelf(this, new FieryExplosionParticlesPacket(this.getBoundingBox().getCenter(), getRadius()));
                 DamageSource damageSource = level.damageSources().explosion(this, this.getOwner()); //weirdly this seems to reverse direct and causing entites when causing entity is player
-                var entities = level.getEntities(this, new AABB(this.position(), this.position()).inflate(radius, radius, radius), (targeted) -> !DamageSources.isFriendlyFireBetween(getOwner(), targeted) || targeted instanceof MomentumOrb);
+                var entities = level.getEntities(this, new AABB(this.position(), this.position()).inflate(radius, radius, radius), (targeted) -> !CQtils.isFriendlyFireBetween(getOwner(), targeted) || targeted instanceof MomentumOrb);
                 for (Entity target : entities) {
                     if (Utils.hasLineOfSight(level, this.position(), target.getBoundingBox().getCenter(), true)) {
                         if (target instanceof LivingEntity || target instanceof MomentumOrb) {

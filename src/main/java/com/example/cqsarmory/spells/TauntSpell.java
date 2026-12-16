@@ -13,10 +13,10 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 
 import java.util.List;
 import java.util.Optional;
+import org.jetbrains.annotations.Nullable;
 
 public class TauntSpell extends AbstractSpell {
 
@@ -56,12 +56,12 @@ public class TauntSpell extends AbstractSpell {
     }
 
     @Override
-    public Optional<PlayableSound> getOnCastSound(CastContext castContext) {
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
         return Optional.of(PlayableSound.standard(SoundEvents.ENDER_DRAGON_GROWL));
     }
 
     @Override
-    public boolean canBeInterrupted(Player player) {
+    public boolean canBeInterrupted(@Nullable LivingEntity livingEntity) {
         return false;
     }
 
@@ -74,7 +74,7 @@ public class TauntSpell extends AbstractSpell {
 
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
-        if (!(castContext.asEntityCaster() instanceof LivingEntity entity)) return;
+        if (!(castContext.entityOwner() instanceof LivingEntity entity)) return;
         int radius = 4 * castContext.getSkillLevel();
         var entities = level.getEntities(entity, entity.getBoundingBox().inflate(radius));
 

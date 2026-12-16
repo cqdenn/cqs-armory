@@ -1,7 +1,7 @@
 package com.example.cqsarmory.items.curios.coatings;
 
+import com.example.cqsarmory.utils.CQtils;
 import com.example.cqsarmory.items.curios.OnSwingCoating;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
@@ -32,7 +32,6 @@ public class FireCoating extends OnSwingCoating {
         Level level = attacker.level();
         float radius = 3.25f;
         float distance = 1.9f;
-        MagicData playerMagicData = MagicData.get(attacker);
         double damage = (hitDamage * 0.25) * attacker.getAttributeValue(AttributeRegistry.FIRE_SPELL_POWER);
         Vec3 forward = attacker.getForward();
         Vec3 hitLocation = attacker.position().add(0, attacker.getBbHeight() * .3f, 0).add(forward.scale(distance));
@@ -49,7 +48,7 @@ public class FireCoating extends OnSwingCoating {
                 }
             }
         }
-        boolean mirrored = playerMagicData.getCachedCastingEquipmentSlot().equals(SkillSelectionManager.MAINHAND);
+        boolean mirrored = CQtils.getLastCastEquipmentSlot(attacker).equals(SkillSelectionManager.MAINHAND);
         MagicManager.spawnParticles(level, new FlameStrikeParticleOptions((float) forward.x, (float) forward.y, (float) forward.z, mirrored, false, 1f), hitLocation.x, hitLocation.y+.3, hitLocation.z, 1, 0, 0, 0, 0, true);
         level.playSound(null, attacker.blockPosition(), SoundRegistry.FLAMING_STRIKE_SWING.get(), SoundSource.PLAYERS, 0.2f, 1);
     }

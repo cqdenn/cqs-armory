@@ -1,7 +1,7 @@
 package com.example.cqsarmory.api;
 
 import com.example.cqsarmory.CqsArmory;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
+import io.redspace.skillcasting.animation.AnimationHolder;
 import net.minecraft.resources.ResourceLocation;
 
 public class  AbilityAnimations {

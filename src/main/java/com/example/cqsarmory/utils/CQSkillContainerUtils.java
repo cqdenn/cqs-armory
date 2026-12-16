@@ -4,7 +4,7 @@ import com.example.cqsarmory.registry.CQComponentRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.util.TooltipsUtils;
 import io.redspace.skillcasting.api.event.GatherSkillSelectionEvent;
-import io.redspace.skillcasting.api.event.SkillSelectionPriority;
+import io.redspace.skillcasting.data.selection.SkillSelectionPriority;
 import io.redspace.skillcasting.data.SkillcastingData;
 import io.redspace.skillcasting.data.cast.CastSource;
 import io.redspace.skillcasting.data.skill.ISkillContainer;
@@ -28,6 +28,10 @@ import java.util.List;
 
 @EventBusSubscriber
 public class CQSkillContainerUtils {
+
+    public static String castSourceType() {
+        return CQComponentRegistry.WEAPON_SKILL_CONTAINER.getId().toString();
+    }
 
     public static boolean has(ItemStack stack) {
         return stack.has(CQComponentRegistry.WEAPON_SKILL_CONTAINER);
@@ -58,9 +62,9 @@ public class CQSkillContainerUtils {
             boolean advanced = event.getFlags().isAdvanced();
             CastSource castSource = CastSource.EMPTY;
             if (stack == player.getMainHandItem()) {
-                castSource = CastSource.of(EquipmentSlot.MAINHAND);
+                castSource = CastSource.of(castSourceType(), EquipmentSlot.MAINHAND);
             } else if (stack == player.getOffhandItem()) {
-                castSource = CastSource.of(EquipmentSlot.OFFHAND);
+                castSource = CastSource.of(castSourceType(), EquipmentSlot.OFFHAND);
             }
             int tooltipInjectIndex = advanced ? TooltipsUtils.indexOfAdvancedText(lines, stack) : lines.size();
             var spellContainer = get(stack);
@@ -88,7 +92,7 @@ public class CQSkillContainerUtils {
                 event.addSource(SpellbookContainer.get(spellbook), Curios.SPELLBOOK_SLOT, SkillSelectionPriority.PRIMARY_SKILL_SOURCE);
             }*/
             inv.findCurios(CQSkillContainerUtils::has).forEach(
-                    slotResult -> event.addSource(CQSkillContainerUtils.get(slotResult.stack()), String.format("%s_%s", slotResult.slotContext().identifier(), slotResult.slotContext().index()), SkillSelectionPriority.CURIO));
+                    slotResult -> event.addSource(CQSkillContainerUtils.get(slotResult.stack()), CastSource.of(castSourceType(), String.format("%s_%s", slotResult.slotContext().identifier(), slotResult.slotContext().index())), SkillSelectionPriority.CURIO));
         });
     }
 

@@ -6,7 +6,6 @@ import com.example.cqsarmory.registry.DamageTypes;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.particle.SwirlingParticleOptions;
 import io.redspace.ironsspellbooks.registries.ParticleRegistry;
 import net.minecraft.sounds.SoundEvents;
@@ -19,6 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import com.example.cqsarmory.utils.CQtils;
 
 public class BlizzardMageAOEEffect extends NonCurableEffect {
     public BlizzardMageAOEEffect(MobEffectCategory category, int color) {
@@ -38,7 +38,7 @@ public class BlizzardMageAOEEffect extends NonCurableEffect {
         Level level = livingEntity.level();
         float damage = (float) (2 * livingEntity.getAttributeValue(AttributeRegistry.SPELL_POWER) * livingEntity.getAttributeValue(AttributeRegistry.ICE_SPELL_POWER));
         Vec3 from = livingEntity.position().add(0, 1, 0);
-        var entities = level.getEntities(livingEntity, new AABB(from, from).inflate(radius, 1, radius), (targeted) -> !DamageSources.isFriendlyFireBetween(livingEntity, targeted));
+        var entities = level.getEntities(livingEntity, new AABB(from, from).inflate(radius, 1, radius), (targeted) -> !CQtils.isFriendlyFireBetween(livingEntity, targeted));
 
         if (livingEntity.level().getGameTime() % 10 == 0) {
             level.playSound(null, livingEntity.blockPosition(), SoundEvents.ELYTRA_FLYING, livingEntity.getSoundSource(), 0.2f, 2f);

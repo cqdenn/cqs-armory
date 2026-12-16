@@ -22,6 +22,6 @@ public class CQComponentRegistry {
         return COMPONENTS.register(pName, () -> pBuilder.apply(DataComponentType.builder()).build());
     }
 
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ISkillContainer>> WEAPON_SKILL_CONTAINER = register("weapon_skill_container", (builder) -> builder.persistent(SkillContainer.CODEC).networkSynchronized(SkillContainer.STREAM_CODEC).cacheEncoding());
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ISkillContainer>> WEAPON_SKILL_CONTAINER = register("weapon_skill_container", (builder) -> builder.persistent(ISkillContainer.<ISkillContainer>codec(SkillContainer::fromSerialized)).networkSynchronized(ISkillContainer.<ISkillContainer>streamCodec(SkillContainer::fromSerialized)).cacheEncoding());
 
 }

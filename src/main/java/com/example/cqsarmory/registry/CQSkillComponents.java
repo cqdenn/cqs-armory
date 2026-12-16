@@ -4,7 +4,7 @@ import com.example.cqsarmory.CqsArmory;
 import com.mojang.serialization.Codec;
 import io.redspace.skillcasting.data.component.ComponentType;
 import io.redspace.skillcasting.registry.SkillcastingRegistries;
-import io.redspace.skillcasting.util.StreamCodecUtils;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -22,25 +22,25 @@ public class CQSkillComponents {
     public static final DeferredHolder<ComponentType<?>, ComponentType<Integer>> PROJECTILE_TRACKER =
             COMPONENT_TYPES.register("projectile_tracker", () -> ComponentType.<Integer>builder()
                     .persisted(Codec.INT)
-                    .synced(StreamCodecUtils.INT)
+                    .synced(ByteBufCodecs.INT)
                     .build());
 
     public static final DeferredHolder<ComponentType<?>, ComponentType<Float>> PROJECTILE_SPREAD =
             COMPONENT_TYPES.register("projectile_spread", () -> ComponentType.<Float>builder()
                     .persisted(Codec.FLOAT)
-                    .synced(StreamCodecUtils.FLOAT)
+                    .synced(ByteBufCodecs.FLOAT)
                     .build());
 
     public static final DeferredHolder<ComponentType<?>, ComponentType<Float>> MELEE_POWER =
             COMPONENT_TYPES.register("melee_power", () -> ComponentType.<Float>builder()
                     .persisted(Codec.FLOAT)
-                    .synced(StreamCodecUtils.FLOAT)
+                    .synced(ByteBufCodecs.FLOAT)
                     .build());
 
     public static final DeferredHolder<ComponentType<?>, ComponentType<Float>> ARCHER_POWER =
             COMPONENT_TYPES.register("archer_power", () -> ComponentType.<Float>builder()
                     .persisted(Codec.FLOAT)
-                    .synced(StreamCodecUtils.FLOAT)
+                    .synced(ByteBufCodecs.FLOAT)
                     .build());
 
 }

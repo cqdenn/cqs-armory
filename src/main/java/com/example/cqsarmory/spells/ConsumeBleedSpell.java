@@ -11,7 +11,7 @@ import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.SpellAnimations;
 import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
+import io.redspace.skillcasting.animation.AnimationHolder;
 import io.redspace.ironsspellbooks.api.util.CameraShakeData;
 import io.redspace.ironsspellbooks.api.util.CameraShakeManager;
 import io.redspace.ironsspellbooks.api.util.Utils;
@@ -40,11 +40,11 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
 
 import java.util.List;
 import java.util.Optional;
+import org.jetbrains.annotations.Nullable;
 
 public class ConsumeBleedSpell extends AbstractSpell {
 
@@ -84,27 +84,27 @@ public class ConsumeBleedSpell extends AbstractSpell {
     }
 
     @Override
-    public Optional<PlayableSound> getOnCastSound(CastContext castContext) {
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
         return Optional.empty();
     }
 
     @Override
-    public Optional<PlayableSound> getCastStartSound(CastContext castContext) {
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
         return Optional.empty();
     }
 
     @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
         return new AnimationHolder(SpellAnimations.MOB_ANIMATION_RESOURCE, ResourceLocation.fromNamespaceAndPath(IronsSpellbooks.MODID, "simple_sword_stab_alternate"), true);
     }
 
     @Override
-    public AnimationHolder getCastFinishAnimation() {
+    public AnimationHolder provideCastFinishAnimation(CastContext castContext) {
         return AnimationHolder.stop();
     }
 
     @Override
-    public boolean canBeInterrupted(Player player) {
+    public boolean canBeInterrupted(@Nullable LivingEntity livingEntity) {
         return false;
     }
 
@@ -119,7 +119,7 @@ public class ConsumeBleedSpell extends AbstractSpell {
     public boolean checkPreCastConditions(CastContext castContext) {
         var target = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION, 2).checkForBlocks(true).bbInflation(0.1f).build();
         var distance = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION, 64).checkForBlocks(true).bbInflation(0.1f).build();
-        if (!(castContext.asEntityCaster() instanceof LivingEntity entity)) return false;
+        if (!(castContext.entityOwner() instanceof LivingEntity entity)) return false;
         if (target instanceof EntityHitResult entityHitResult && !entity.level().isClientSide) {
             if (entityHitResult.getEntity() instanceof LivingEntity living && DamageData.get(living).bleedStacks.containsKey(entity) && DamageData.get(living).bleedStacks.get(entity) > 0) {
                 if (entity instanceof ServerPlayer serverPlayer) {
@@ -147,7 +147,7 @@ public class ConsumeBleedSpell extends AbstractSpell {
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
         LivingEntity target = SkillcastingUtils.getTargetedLivingEntity(level, castContext);
-        if (target != null && castContext.asEntityCaster() instanceof LivingEntity entity) {
+        if (target != null && castContext.entityOwner() instanceof LivingEntity entity) {
             MobEffectInstance effectInstance = target.getEffect(MobEffectRegistry.BLEED);
             if (DamageData.get(target).bleedStacks.get(entity) == null) return;
             int stacks = DamageData.get(target).bleedStacks.get(entity);

@@ -6,7 +6,6 @@ import io.redspace.ironsspellbooks.api.util.CameraShakeData;
 import io.redspace.ironsspellbooks.api.util.CameraShakeManager;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.particle.BlastwaveParticleOptions;
 import io.redspace.ironsspellbooks.particle.ZapParticleOption;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
@@ -22,6 +21,7 @@ import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+import com.example.cqsarmory.utils.CQtils;
 
 public class ShockwaveMageAOEEffect extends NonCurableEffect {
     public ShockwaveMageAOEEffect(MobEffectCategory category, int color) {
@@ -54,7 +54,7 @@ public class ShockwaveMageAOEEffect extends NonCurableEffect {
         var dummyLightningBolt = new LightningBolt(EntityType.LIGHTNING_BOLT, level);
         dummyLightningBolt.setDamage(0);
         dummyLightningBolt.setVisualOnly(true);
-        level.getEntities(livingEntity, livingEntity.getBoundingBox().inflate(radius, radius, radius), (target) -> !DamageSources.isFriendlyFireBetween(target, livingEntity) && Utils.hasLineOfSight(level, livingEntity, target, true)).forEach(target -> {
+        level.getEntities(livingEntity, livingEntity.getBoundingBox().inflate(radius, radius, radius), (target) -> !CQtils.isFriendlyFireBetween(target, livingEntity) && Utils.hasLineOfSight(level, livingEntity, target, true)).forEach(target -> {
             if (target instanceof LivingEntity living && canHit(livingEntity, target) && living.distanceToSqr(livingEntity) < radius * radius) {
                 Vec3 dest = living.getBoundingBox().getCenter();
                 ((ServerLevel) level).sendParticles(new ZapParticleOption(dest), start.x, start.y, start.z, 1, 0, 0, 0, 0);

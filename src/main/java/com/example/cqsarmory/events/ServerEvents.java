@@ -30,9 +30,7 @@ import io.redspace.ironsspellbooks.api.spells.SpellDamageSource;
 import io.redspace.ironsspellbooks.api.spells.SpellcastingComponentTypes;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.damage.ISSDamageTypes;
-import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
 import io.redspace.ironsspellbooks.entity.spells.ChainLightning;
 import io.redspace.ironsspellbooks.entity.spells.acid_orb.AcidOrb;
 import io.redspace.ironsspellbooks.entity.spells.summoned_weapons.SummonedWeaponEntity;
@@ -41,7 +39,9 @@ import io.redspace.ironsspellbooks.network.SyncManaPacket;
 import io.redspace.ironsspellbooks.particle.SparkParticleOptions;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.skillcasting.api.event.BuildCastContextEvent;
-import io.redspace.skillcasting.api.event.SkillEvent;
+import io.redspace.skillcasting.api.event.SkillCastEvent;
+import io.redspace.skillcasting.data.AbstractSkill;
+import io.redspace.skillcasting.summon.SummonHelper;
 import io.redspace.skillcasting.data.SkillcastingData;
 import io.redspace.skillcasting.data.cast.CastEndReason;
 import io.redspace.skillcasting.data.cast.CasterRef;
@@ -90,6 +90,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
@@ -167,7 +168,7 @@ public class ServerEvents {
                 double x = entity.getX();
                 double y = entity.getY();
                 double z = entity.getZ();
-                var entities = entity.level().getEntities(entity, entity.getBoundingBox().inflate(radius, radius, radius), (target) -> !DamageSources.isFriendlyFireBetween(target, entity) && Utils.hasLineOfSight(event.getEntity().level(), entity, target, true));
+                var entities = entity.level().getEntities(entity, entity.getBoundingBox().inflate(radius, radius, radius), (target) -> !CQtils.isFriendlyFireBetween(target, entity) && Utils.hasLineOfSight(event.getEntity().level(), entity, target, true));
                 MjolnirItem.slamDamage(entities, event.getEntity().level(), entity);
                 MagicManager.spawnParticles(entity.level(), new BlastwaveParticleOptions(center, radius), x, y + .165f, z, 1, 0, 0, 0, 0, false);
                 MagicManager.spawnParticles(entity.level(), new BlastwaveParticleOptions(center, radius), x, y + .135f, z, 1, 0, 0, 0, 0, false);
@@ -231,7 +232,7 @@ public class ServerEvents {
 
             if (frostAspectLevel > 0) {
                 FrostAspectEnchantEntity iceClone = new FrostAspectEnchantEntity(level, entity, usedWeapon);
-                iceClone.setSummoner(attacker);
+                iceClone.setOwner(attacker);
                 iceClone.setShatterDamage(damage);
                 iceClone.setDeathTimer(20 * 5);
                 level.addFreshEntity(iceClone);
@@ -769,7 +770,7 @@ public class ServerEvents {
     public static void shootMomentumOrb(ProjectileImpactEvent event) {
         if (event.getRayTraceResult() instanceof EntityHitResult entityHitResult) {
             Entity entity = entityHitResult.getEntity();
-            if (entity instanceof MomentumOrb momentumOrb && !DamageSources.isFriendlyFireBetween(momentumOrb.getCreator(), event.getProjectile().getOwner()) && momentumOrb.getCreator() != event.getProjectile().getOwner()) {
+            if (entity instanceof MomentumOrb momentumOrb && !CQtils.isFriendlyFireBetween(momentumOrb.getCreator(), event.getProjectile().getOwner()) && momentumOrb.getCreator() != event.getProjectile().getOwner()) {
                 event.setCanceled(true);
             }
         }
@@ -815,17 +816,22 @@ public class ServerEvents {
     public static void overchargeBrand(BuildCastContextEvent.Post event) {
         int manaSpent = event.context().getOrDefault(SpellcastingComponentTypes.MANA_COST, 0);
 
-        if (manaSpent != 0 && event.context().asEntityCaster() instanceof LivingEntity living && ItemRegistry.OVERCHARGED.get().isEquippedBy(living)) {
+        if (manaSpent != 0 && event.context().entityOwner() instanceof LivingEntity living && ItemRegistry.OVERCHARGED.get().isEquippedBy(living)) {
             int newManaCost = (int) (manaSpent * 1.5);
             event.context().set(SpellcastingComponentTypes.MANA_COST, newManaCost);
         }
     }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void recordCastSource(SkillCastEvent.PreCast event) {
+        event.getCastContext().getSkillcastingData().setLastCastSource(event.getCastContext().getCastSource());
+    }
+
     @SubscribeEvent
-    public static void trackManaSpent(SkillEvent.OnCast event) {
+    public static void trackManaSpent(SkillCastEvent.PostCast event) {
         if (ServerConfigs.DISABLE_MAGE_AOE.get()) return;
 
-        if (event.getCastContext().asEntityCaster() instanceof LivingEntity living) {
+        if (event.getCastContext().entityOwner() instanceof LivingEntity living) {
             if (living.level().isClientSide) return;
             float defaultMinManaSpent = CQtils.getDefaultManaSpent(living);
             float manaSpent = event.getCastContext().getOrDefault(SpellcastingComponentTypes.MANA_COST, 0);
@@ -969,11 +975,12 @@ public class ServerEvents {
 
     @SubscribeEvent
     public static void infinityBrandMana(BuildCastContextEvent.Post event) {
-        Entity entity = event.context().asEntityCaster();
+        Entity entity = event.context().entityOwner();
         if (entity instanceof LivingEntity living && living.hasEffect(MobEffectRegistry.INFINITE_MAGIC)) {
             event.context().set(SpellcastingComponentTypes.IGNORE_MANA, Unit.INSTANCE);
         }
-        if (event.context().skill().equals(SpellRegistry.POISON_ARROW_SPELL) || event.context().skill().equals(SpellRegistry.FIRE_ARROW_SPELL) || event.context().skill().equals(SpellRegistry.MAGIC_ARROW_SPELL)) {
+        AbstractSkill castSkill = event.context().skill().value();
+        if (castSkill == SpellRegistry.POISON_ARROW_SPELL.get() || castSkill == SpellRegistry.FIRE_ARROW_SPELL.get() || castSkill == SpellRegistry.MAGIC_ARROW_SPELL.get()) {
             event.context().set(SkillcastingComponentTypes.CAST_TIME, CQtils.getEffectiveBowCastTime(event.context()));
         }
     }
@@ -1303,7 +1310,7 @@ public class ServerEvents {
     @SubscribeEvent
     public static void summonDamageCap(LivingIncomingDamageEvent event) {
         LivingEntity target = event.getEntity();
-        if (target instanceof IMagicSummon summon && summon.getSummoner() instanceof LivingEntity living && ItemRegistry.SUMMON_SHIELD.get().isEquippedBy(living)) {
+        if (SummonHelper.getOwner(target) instanceof LivingEntity living && ItemRegistry.SUMMON_SHIELD.get().isEquippedBy(living)) {
             event.setAmount(Math.min(event.getAmount(), target.getMaxHealth() * 0.25f));
         }
     }

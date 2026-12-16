@@ -1,11 +1,11 @@
 package com.example.cqsarmory.data.effects;
 
+import io.redspace.skillcasting.data.cast.CasterId;
 import com.example.cqsarmory.data.entity.ability.GraveyardSkeleton;
 import com.example.cqsarmory.utils.CQtils;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonedEntitiesCastData;
+import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -33,7 +33,6 @@ public class GraveyardMageAOEEffect extends NonCurableEffect {
         Level level = livingEntity.level();
         if (level instanceof ServerLevel world) {
             Entity caster = livingEntity;
-            SummonedEntitiesCastData summonedEntitiesCastData = new SummonedEntitiesCastData();
             int count = 6;
             float radius = 1.5f + 0.185f * count;
             int skillLevel = 3; //pretend raise dead level
@@ -63,9 +62,9 @@ public class GraveyardMageAOEEffect extends NonCurableEffect {
                 undead.setOldPosAndRot();
 
                 Entity creature = undead;
-                world.addFreshEntity(creature);
                 //extend duration by 2 to account for spawn animation
-                SummonManager.initSummon(caster, creature, (CQtils.getAOETimeSeconds(livingEntity) + 2) * 20, summonedEntitiesCastData);
+                SummonManager.setOwner(creature, CasterId.entity(caster), (CQtils.getAOETimeSeconds(livingEntity) + 2) * 20);
+                world.addFreshEntity(creature);
             }
 
             Vec3 soundPos = castOrigin;

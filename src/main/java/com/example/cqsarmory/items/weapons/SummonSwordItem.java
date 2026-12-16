@@ -1,5 +1,7 @@
 package com.example.cqsarmory.items.weapons;
 
+import io.redspace.skillcasting.data.cast.CasterId;
+import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
@@ -37,10 +39,11 @@ public class SummonSwordItem extends SwordItem {
         //Pig Bob = EntityType.PIG.create(attacker.level());
         var zombies = attacker.level().getEntitiesOfClass(SummonedZombie.class, attacker.getBoundingBox().inflate(32), Zombie->Zombie.getTags().contains("sword") && Objects.equals(attacker, Zombie.getSummoner()));
         if (zombies.size() < 5){
-            SummonedZombie Bob = new SummonedZombie(attacker.level(), attacker, true);
+            SummonedZombie Bob = new SummonedZombie(attacker.level(), true);
             Bob.moveTo(Utils.moveToRelativeGroundLevel(attacker.level(),
                     (target.position().add(Utils.getRandomVec3(3).add(0, 0.1, 0))), 4));
             Bob.addTag("sword");
+            SummonManager.setOwner(Bob, CasterId.entity(attacker));
             attacker.level().addFreshEntity(Bob);
         }
     }

@@ -3,7 +3,6 @@ package com.example.cqsarmory.data.entity.ability;
 import com.example.cqsarmory.registry.EntityRegistry;
 import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.AoeEntity;
 import io.redspace.ironsspellbooks.entity.spells.ice_tomb.IceTombEntity;
 import io.redspace.ironsspellbooks.particle.BlastwaveParticleOptions;
@@ -21,6 +20,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
+import com.example.cqsarmory.utils.CQtils;
 
 public class IceOrbExplosion extends AoeEntity {
 
@@ -66,7 +66,7 @@ public class IceOrbExplosion extends AoeEntity {
 
             } else {
                 DamageSource damageSource = level.damageSources().explosion(this, this.getOwner()); //weirdly this seems to reverse direct and causing entites when causing entity is player
-                var entities = level.getEntities(this, new AABB(this.position(), this.position()).inflate(radius, radius, radius), (targeted) -> !DamageSources.isFriendlyFireBetween(getOwner(), targeted) || targeted instanceof MomentumOrb);
+                var entities = level.getEntities(this, new AABB(this.position(), this.position()).inflate(radius, radius, radius), (targeted) -> !CQtils.isFriendlyFireBetween(getOwner(), targeted) || targeted instanceof MomentumOrb);
                 for (Entity target : entities) {
                     if (target instanceof LivingEntity && Utils.hasLineOfSight(target.level(), this.position(), target.getBoundingBox().getCenter(), true)) {
                         Vec3 spawn = target.position();

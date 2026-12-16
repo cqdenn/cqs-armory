@@ -22,6 +22,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.PartEntity;
+import com.example.cqsarmory.utils.CQtils;
 
 public class FireArrow extends AbilityArrow{
 
@@ -57,7 +58,7 @@ public class FireArrow extends AbilityArrow{
         if (target instanceof PartEntity<?> part) target = part.getParent();
         level().getEntities(this, target.getBoundingBox().inflate(0.1f), (entity) ->
                 entity instanceof FireField fire
-                        && DamageSources.isFriendlyFireBetween(fire.getOwner(), getOwner()))
+                        && CQtils.isFriendlyFireBetween(fire.getOwner(), getOwner()))
                 .forEach(entity -> {
                     if (entity instanceof FireField fire) {
                         float radius = 2.5f;
@@ -78,7 +79,7 @@ public class FireArrow extends AbilityArrow{
                                             livingEntity -> livingEntity != owner &&
                                                     horizontalDistanceSqr(livingEntity, targetArea) < radiusSqr &&
                                                     livingEntity.isPickable() &&
-                                                    !DamageSources.isFriendlyFireBetween(livingEntity, owner) &&
+                                                    !CQtils.isFriendlyFireBetween(livingEntity, owner) &&
                                                     Utils.hasLineOfSight(level(), targetArea.add(0, 1.5, 0), livingEntity.getBoundingBox().getCenter(), true))
                                     .forEach(livingEntity -> {
                                         DamageSources.applyDamage(livingEntity, finalDmg, source);

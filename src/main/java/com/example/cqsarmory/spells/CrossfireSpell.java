@@ -14,7 +14,7 @@ import io.redspace.ironsspellbooks.api.config.DefaultConfig;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.SpellAnimations;
 import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
+import io.redspace.skillcasting.animation.AnimationHolder;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.PlayableSound;
@@ -37,6 +37,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
+import org.jetbrains.annotations.Nullable;
 
 public class CrossfireSpell extends AbstractSpell {
 
@@ -76,27 +77,27 @@ public class CrossfireSpell extends AbstractSpell {
     }
 
     @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
         return SpellAnimations.BOW_CHARGE_ANIMATION;
     }
 
     @Override
-    public AnimationHolder getCastFinishAnimation() {
+    public AnimationHolder provideCastFinishAnimation(CastContext castContext) {
         return AnimationHolder.stop();
     }
 
     @Override
-    public Optional<PlayableSound> getCastStartSound(CastContext castContext) {
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
         return PlayableSound.standard(SoundRegistry.ARROW_VOLLEY_PREPARE.get()).toOpt();
     }
 
     @Override
-    public Optional<PlayableSound> getOnCastSound(CastContext castContext) {
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
         return Optional.empty();
     }
 
     @Override
-    public boolean canBeInterrupted(Player player) {
+    public boolean canBeInterrupted(@Nullable LivingEntity livingEntity) {
         return false;
     }
 
@@ -129,7 +130,7 @@ public class CrossfireSpell extends AbstractSpell {
         castContext.set(SkillcastingComponentTypes.CAST_TIME, castContext.getOrDefault(SkillcastingComponentTypes.PROJECTILE_COUNT, 0) / 2 * continuousInterval());
         castContext.set(CQSkillComponents.PROJECTILE_TRACKER, 0);
         castContext.set(CQSkillComponents.PROJECTILE_SPREAD, MAX_SPREAD);
-        if (castContext.asEntityCaster() instanceof LivingEntity living) {
+        if (castContext.entityOwner() instanceof LivingEntity living) {
             castContext.set(SkillcastingComponentTypes.PROJECTILE_PIERCE, (int) living.getAttributeValue(AttributeRegistry.ARROW_PIERCING));
             castContext.set(SkillcastingComponentTypes.DAMAGE, (float) living.getAttributeValue(BowAttributes.ARROW_DAMAGE) * getWeaponDamagePercent());
         }
@@ -155,13 +156,13 @@ public class CrossfireSpell extends AbstractSpell {
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
         //do nothing but save spread (1.5 -> 0.5?) on first cast, then logic below on second cast
-        if (castContext.getRecastsRemaining() >= 1 && castContext.asEntityCaster() != null) {
-            AbilityData.get(castContext.asEntityCaster()).crossfireChargeTime += continuousInterval();
+        if (castContext.getRecastsRemaining() >= 1 && castContext.entityOwner() != null) {
+            AbilityData.get(castContext.entityOwner()).crossfireChargeTime += continuousInterval();
             return;
         }
         int arrowCount = castContext.getOrDefault(SkillcastingComponentTypes.PROJECTILE_COUNT, 0); // add extra projectile if odd? FIXME
-        if (!(castContext.asEntityCaster() instanceof LivingEntity entity)) return;
-        castContext.set(CQSkillComponents.PROJECTILE_SPREAD, Mth.lerp(AbilityData.get(castContext.asEntityCaster()).crossfireChargeTime, MIN_SPREAD, MAX_SPREAD));
+        if (!(castContext.entityOwner() instanceof LivingEntity entity)) return;
+        castContext.set(CQSkillComponents.PROJECTILE_SPREAD, Mth.lerp(AbilityData.get(castContext.entityOwner()).crossfireChargeTime, MIN_SPREAD, MAX_SPREAD));
         for (int i = 0; i < 2; i++) {
             Vec3 origin = entity.getEyePosition().add(entity.getForward().normalize().scale(.2f));
             float dmg = castContext.getOrDefault(SkillcastingComponentTypes.DAMAGE, 0f);

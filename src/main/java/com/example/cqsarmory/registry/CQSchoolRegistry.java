@@ -31,25 +31,25 @@ public class CQSchoolRegistry {
     public static final ResourceLocation ARCANE_RESOURCE = CqsArmory.id("arcane");
     public static final ResourceLocation NECROMANCY_RESOURCE = CqsArmory.id("necromancy");
 
-    public static final Supplier<SchoolType> MELEE = registerSchool("melee", () -> new SchoolType(
-            Tags.Items.INGOTS_IRON,
-            Component.translatable("school.cqs_armory.melee").withStyle(ChatFormatting.DARK_RED),
-            CQSkillComponents.MELEE_POWER,
-            AttributeRegistry.MELEE_SKILL_POWER,
-            AttributeRegistry.MELEE_SKILL_RESIST,
-            SoundRegistry.MELEE_CAST_SOUND,
-            DamageTypes.MELEE_SKILL
-    ));
+    public static final Supplier<SchoolType> MELEE = registerSchool("melee", () -> SchoolType.builder()
+            .focus(Tags.Items.INGOTS_IRON)
+            .displayName(Component.translatable("school.cqs_armory.melee").withStyle(ChatFormatting.DARK_RED))
+            .powerComponent(CQSkillComponents.MELEE_POWER)
+            .powerAttribute(AttributeRegistry.MELEE_SKILL_POWER)
+            .resistanceAttribute(AttributeRegistry.MELEE_SKILL_RESIST)
+            .castSound(SoundRegistry.MELEE_CAST_SOUND)
+            .damageType(DamageTypes.MELEE_SKILL)
+            .build());
 
-    public static final Supplier<SchoolType> ARCHER = registerSchool("archer", () -> new SchoolType(
-            com.example.cqsarmory.registry.Tags.Items.ARROWS,
-            Component.translatable("school.cqs_armory.archer").withStyle(ChatFormatting.GREEN),
-            CQSkillComponents.ARCHER_POWER,
-            AttributeRegistry.ARCHER_SKILL_POWER,
-            AttributeRegistry.ARCHER_SKILL_RESIST,
-            SoundRegistry.ARROW_DRAW_SOUND,
-            DamageTypes.ARCHER_SKILL
-    ));
+    public static final Supplier<SchoolType> ARCHER = registerSchool("archer", () -> SchoolType.builder()
+            .focus(com.example.cqsarmory.registry.Tags.Items.ARROWS)
+            .displayName(Component.translatable("school.cqs_armory.archer").withStyle(ChatFormatting.GREEN))
+            .powerComponent(CQSkillComponents.ARCHER_POWER)
+            .powerAttribute(AttributeRegistry.ARCHER_SKILL_POWER)
+            .resistanceAttribute(AttributeRegistry.ARCHER_SKILL_RESIST)
+            .castSound(SoundRegistry.ARROW_DRAW_SOUND)
+            .damageType(DamageTypes.ARCHER_SKILL)
+            .build());
 
     /*public static final Supplier<SchoolType> ARCANE = registerSchool(new SchoolType(
             ARCANE_RESOURCE,

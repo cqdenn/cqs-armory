@@ -13,7 +13,6 @@ import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.api.spells.SpellDamageSource;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.ChainLightning;
 import io.redspace.ironsspellbooks.entity.spells.black_hole.BlackHole;
 import io.redspace.ironsspellbooks.entity.spells.root.RootEntity;
@@ -21,7 +20,10 @@ import io.redspace.ironsspellbooks.network.particles.FieryExplosionParticlesPack
 import io.redspace.ironsspellbooks.particle.BlastwaveParticleOptions;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.data.SkillcastingData;
+import io.redspace.skillcasting.data.cast.CastSource;
 import io.redspace.skillcasting.data.selection.SkillSelectionManager;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -40,6 +42,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotResult;
@@ -117,7 +120,7 @@ public class CQtils {
             float radius = 1.5f;
             float dmg = (float) player.getAttributeValue(com.example.cqsarmory.registry.AttributeRegistry.MAX_MOMENTUM);
             DamageSource damageSource = player.level().damageSources().explosion(null, player); //swapped because game bad
-            var entities = player.level().getEntities(player, new AABB(pos, pos).inflate(radius, radius, radius), (targeted) -> !DamageSources.isFriendlyFireBetween(player, targeted) || targeted instanceof MomentumOrb);
+            var entities = player.level().getEntities(player, new AABB(pos, pos).inflate(radius, radius, radius), (targeted) -> !CQtils.isFriendlyFireBetween(player, targeted) || targeted instanceof MomentumOrb);
             for (Entity target : entities) {
                 if (Utils.hasLineOfSight(player.level(), pos, target.getBoundingBox().getCenter(), true)) {
                     if (target instanceof LivingEntity || target instanceof MomentumOrb) {
@@ -150,10 +153,10 @@ public class CQtils {
 
     public static int getEffectiveBowCastTime(CastContext castContext) {
         double entityCastTimeModifier = 1;
-        if (castContext.asEntityCaster() instanceof LivingEntity living && living.getAttributeValue(BowAttributes.DRAW_SPEED) > 0) {
+        if (castContext.entityOwner() instanceof LivingEntity living && living.getAttributeValue(BowAttributes.DRAW_SPEED) > 0) {
             entityCastTimeModifier = living.getAttributeValue(BowAttributes.DRAW_SPEED);
         }
-        return Math.round(castContext.skill().value().getCastTimeTicks() / (float) entityCastTimeModifier);
+        return Math.round(castContext.skill().value().provideCastTimeTicks(castContext) / (float) entityCastTimeModifier);
     }
 
     public static void doGenericMageAOE(LivingEntity owner, Entity directEntity, Vec3 from, float radius, float baseDamage) {
@@ -165,7 +168,7 @@ public class CQtils {
         DamageSource damageSource = new DamageSource(level.damageSources().damageTypes.getHolder(DamageTypes.MAGE_AOE).get(), directEntity, owner);
         //float damage = (float) livingEntity.getAttributeValue(AttributeRegistry.MAX_MANA) / 40; //2.5% of max mana
         float damage = (float) (baseDamage * owner.getAttributeValue(AttributeRegistry.SPELL_POWER));
-        var entities = level.getEntities(owner, new AABB(from, from).inflate(radius, 1, radius), (targeted) -> !DamageSources.isFriendlyFireBetween(owner, targeted) && Utils.hasLineOfSight(level, from, targeted.position(), true));
+        var entities = level.getEntities(owner, new AABB(from, from).inflate(radius, 1, radius), (targeted) -> !CQtils.isFriendlyFireBetween(owner, targeted) && Utils.hasLineOfSight(level, from, targeted.position(), true));
 
         if (!owner.level().isClientSide) {
             genericMageAOEParticlesServer(owner.level(), radius, center, from);
@@ -200,7 +203,7 @@ public class CQtils {
         var z = from.z;
         Level level = owner.level();
         float heal = (float) (healing * owner.getAttributeValue(AttributeRegistry.SPELL_POWER) * owner.getAttributeValue(AttributeRegistry.HOLY_SPELL_POWER));
-        var entities = level.getEntities((Entity) null, new AABB(from, from).inflate(radius, 1, radius), (targeted) -> DamageSources.isFriendlyFireBetween(owner, targeted) && Utils.hasLineOfSight(level, from, targeted.position(), true));
+        var entities = level.getEntities((Entity) null, new AABB(from, from).inflate(radius, 1, radius), (targeted) -> CQtils.isFriendlyFireBetween(owner, targeted) && Utils.hasLineOfSight(level, from, targeted.position(), true));
 
         if (!owner.level().isClientSide) {
             genericMageAOEParticlesServer(owner.level(), radius, center, from);
@@ -264,11 +267,25 @@ public class CQtils {
         if (source.getDirectEntity() instanceof FireAspectEnchantEntity fire) return fire.getWeapon();
         if (source.getDirectEntity() instanceof Projectile projectile && projectile.getWeaponItem() != null)
             return projectile.getWeaponItem();
-        MagicData magicData = MagicData.get(attacker);
-        boolean isWeaponCasting = magicData.getCachedCastingEquipmentSlot().equals(SkillSelectionManager.OFFHAND) || magicData.getCachedCastingEquipmentSlot().equals(SkillSelectionManager.MAINHAND);
+        String castSlot = getLastCastEquipmentSlot(attacker);
+        boolean isWeaponCasting = castSlot.equals(SkillSelectionManager.OFFHAND) || castSlot.equals(SkillSelectionManager.MAINHAND);
         if (source instanceof SpellDamageSource && isWeaponCasting)
-            return MagicData.get(attacker).getCachedCastingEquipmentSlot().equals(SkillSelectionManager.OFFHAND) ? attacker.getOffhandItem() : attacker.getMainHandItem();
+            return castSlot.equals(SkillSelectionManager.OFFHAND) ? attacker.getOffhandItem() : attacker.getMainHandItem();
         return attacker.getMainHandItem();
+    }
+
+    public static String getLastCastEquipmentSlot(Entity entity) {
+        if (!SkillcastingData.has(entity)) return "";
+        CastSource source = SkillcastingData.get(entity).lastCastSource();
+        return source == null ? "" : source.equipmentSlot();
+    }
+
+    public static ItemStack getLastCastWeaponItem(LivingEntity entity) {
+        return getLastCastEquipmentSlot(entity).equals(SkillSelectionManager.OFFHAND) ? entity.getOffhandItem() : entity.getMainHandItem();
+    }
+
+    public static boolean isFriendlyFireBetween(@Nullable Entity attacker, @Nullable Entity target) {
+        return target != null && Allyship.allyshipBetween(attacker, target) == Allyship.FRIEND;
     }
 
     /*private static Map<AbstractSpell, Supplier<SchoolType>> buildSchoolMap() {
@@ -353,7 +370,7 @@ public class CQtils {
             PacketDistributor.sendToPlayer((ServerPlayer) player, new SyncMomentumDamagePacket(newMomentumDamage));
             arrowDamageMomentumOrb.discard();
         } else if (momentumOrb instanceof ChainLightningMomentumOrb chainLightningMomentumOrb) {
-            ChainLightning chainLightning = new ChainLightning(level, player, chainLightningMomentumOrb);
+            ChainLightning chainLightning = new ChainLightning(level, player, player.getBoundingBox().getCenter(), chainLightningMomentumOrb);
             chainLightning.range = 30;
             chainLightning.setDamage(DamageData.get(chainLightningMomentumOrb).lastDamage);
             chainLightning.maxConnections = 20;
@@ -383,7 +400,7 @@ public class CQtils {
             blackHoleMomentumOrb.discard();
         } else if (momentumOrb instanceof RootMomentumOrb rootMomentumOrb) {
             float radius = 5;
-            var entities = level.getEntities(rootMomentumOrb, new AABB(rootMomentumOrb.position(), rootMomentumOrb.position()).inflate(radius, radius, radius), (targeted) -> !DamageSources.isFriendlyFireBetween(player, targeted));
+            var entities = level.getEntities(rootMomentumOrb, new AABB(rootMomentumOrb.position(), rootMomentumOrb.position()).inflate(radius, radius, radius), (targeted) -> !CQtils.isFriendlyFireBetween(player, targeted));
 
             for (Entity entity : entities) {
                 if (entity instanceof LivingEntity target) {

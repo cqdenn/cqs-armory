@@ -57,12 +57,12 @@ public class InfiniteMagicSpell extends AbstractSpell {
 
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
-        if (!(castContext.asEntityCaster() instanceof LivingEntity living)) return;
+        if (!(castContext.entityOwner() instanceof LivingEntity living)) return;
         living.addEffect(new MobEffectInstance(MobEffectRegistry.INFINITE_MAGIC, getDurationTicks(castContext), 0, false, false, true));
     }
 
     public int getDurationTicks (CastContext castContext) {
-        if (castContext.asEntityCaster() instanceof LivingEntity caster) {
+        if (castContext.entityOwner() instanceof LivingEntity caster) {
             return (int) (300 * caster.getAttributeValue(AttributeRegistry.SPELL_POWER) * caster.getAttributeValue(AttributeRegistry.ELDRITCH_SPELL_POWER));
         } else return 0;
     }

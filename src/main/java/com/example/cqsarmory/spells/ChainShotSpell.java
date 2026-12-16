@@ -8,7 +8,7 @@ import io.redspace.ironsspellbooks.api.config.DefaultConfig;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.SpellAnimations;
 import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.AnimationHolder;
+import io.redspace.skillcasting.animation.AnimationHolder;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.PlayableSound;
@@ -20,11 +20,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
+import org.jetbrains.annotations.Nullable;
 
 public class ChainShotSpell extends AbstractSpell {
 
@@ -64,27 +64,27 @@ public class ChainShotSpell extends AbstractSpell {
     }
 
     @Override
-    public AnimationHolder getCastStartAnimation() {
+    public AnimationHolder provideCastStartAnimation(CastContext castContext) {
         return SpellAnimations.BOW_CHARGE_ANIMATION;
     }
 
     @Override
-    public AnimationHolder getCastFinishAnimation() {
+    public AnimationHolder provideCastFinishAnimation(CastContext castContext) {
         return AnimationHolder.stop();
     }
 
     @Override
-    public Optional<PlayableSound> getCastStartSound(CastContext castContext) {
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
         return Optional.of(PlayableSound.standard(SoundRegistry.ARROW_VOLLEY_PREPARE.get()));
     }
 
     @Override
-    public Optional<PlayableSound> getOnCastSound(CastContext castContext) {
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
         return Optional.empty();
     }
 
     @Override
-    public boolean canBeInterrupted(Player player) {
+    public boolean canBeInterrupted(@Nullable LivingEntity livingEntity) {
         return false;
     }
 
@@ -114,7 +114,7 @@ public class ChainShotSpell extends AbstractSpell {
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
         ChainArrow magicArrow = new ChainArrow(level, getDuration(castContext));
-        Entity entity = castContext.asEntityCaster();
+        Entity entity = castContext.entityOwner();
         magicArrow.setOwner(entity);
         magicArrow.setScale(2);
         magicArrow.setCritArrow(true);
@@ -131,7 +131,7 @@ public class ChainShotSpell extends AbstractSpell {
     }
 
     public float getArrowDamage(CastContext castContext) {
-        if (castContext.asEntityCaster() instanceof LivingEntity living) {
+        if (castContext.entityOwner() instanceof LivingEntity living) {
             return (float) living.getAttributeValue(BowAttributes.ARROW_DAMAGE) * getWeaponDamagePercent(castContext.getSkillLevel());
         }
         return getSpellPower(castContext);

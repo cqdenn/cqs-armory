@@ -2,7 +2,7 @@ package com.example.cqsarmory.data.entity.living;
 
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.entity.spells.root.PreventDismount;
+import io.redspace.skillcasting.data.cast.PreventDismount;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.cast.CastSource;
 import io.redspace.skillcasting.data.cast.CasterRef;

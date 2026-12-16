@@ -1,7 +1,6 @@
 package com.example.cqsarmory.data.entity.ability;
 
 import com.example.cqsarmory.registry.EntityRegistry;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.AoeEntity;
 import io.redspace.ironsspellbooks.particle.BlastwaveParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -16,6 +15,7 @@ import net.minecraft.world.phys.AABB;
 import org.joml.Vector3f;
 
 import java.util.Optional;
+import com.example.cqsarmory.utils.CQtils;
 
 public class GenericMageAOE extends AoeEntity {
     public GenericMageAOE(EntityType<? extends Projectile> pEntityType, Level pLevel) {
@@ -44,7 +44,7 @@ public class GenericMageAOE extends AoeEntity {
             var z = this.position().z;
             Level level = this.level();
             DamageSource damageSource = new DamageSource(damageSources().damageTypes.getHolder(DamageTypes.MAGIC).get(), this, getOwner());
-            var entities = level.getEntities(this, new AABB(this.position(), this.position()).inflate(radius, radius, radius), (targeted) -> !DamageSources.isFriendlyFireBetween(getOwner(), targeted));
+            var entities = level.getEntities(this, new AABB(this.position(), this.position()).inflate(radius, radius, radius), (targeted) -> !CQtils.isFriendlyFireBetween(getOwner(), targeted));
             if (level.getGameTime() % 20 == 0) {
 
                 level.addParticle(new BlastwaveParticleOptions(center, radius), x, y + .165f, z, 0, 0, 0);

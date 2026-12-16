@@ -1,12 +1,12 @@
 package com.example.cqsarmory.data.effects;
 
+import com.example.cqsarmory.utils.CQtils;
 import com.example.cqsarmory.data.AbilityData;
 import com.example.cqsarmory.network.SyncRagePacket;
 import com.example.cqsarmory.registry.AttributeRegistry;
 import com.example.cqsarmory.registry.CQSpellRegistry;
 import com.example.cqsarmory.registry.MobEffectRegistry;
 import com.example.cqsarmory.spells.LeapSpell;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.entity.spells.EarthquakeAoe;
 import io.redspace.skillcasting.data.selection.SkillSelectionManager;
 import net.minecraft.server.level.ServerLevel;
@@ -29,7 +29,7 @@ public class LeapEffect extends NonCurableEffect {
     }
 
     public double getDamage(Entity target, LivingEntity caster) {
-        ItemStack weaponItem = MagicData.get(caster).getCachedCastingEquipmentSlot().equals(SkillSelectionManager.OFFHAND) ? caster.getOffhandItem() : caster.getMainHandItem();
+        ItemStack weaponItem = CQtils.getLastCastWeaponItem(caster);
         float damage = (float) caster.getAttribute(Attributes.ATTACK_DAMAGE).getValue() * LeapSpell.WEAPON_DAMAGE_PERCENT;
         var source = CQSpellRegistry.LEAP_SPELL.get().getDamageSource(caster.level(), null, caster);
         if (caster.level() instanceof ServerLevel serverLevel && target != null) {

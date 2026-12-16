@@ -5,7 +5,6 @@ import com.example.cqsarmory.utils.CQtils;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.damage.ISSDamageTypes;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
@@ -74,12 +73,12 @@ public class LightningRodEntity extends Entity implements GeoEntity {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!DamageSources.isFriendlyFireBetween(source.getEntity(), getOwner()) || !(source.is(ISSDamageTypes.LIGHTNING_MAGIC) || (source.getDirectEntity() instanceof LightningArrow)))
+        if (!CQtils.isFriendlyFireBetween(source.getEntity(), getOwner()) || !(source.is(ISSDamageTypes.LIGHTNING_MAGIC) || (source.getDirectEntity() instanceof LightningArrow)))
             return false;
         float radius = this.radius;
         if (source.getEntity() instanceof Player player) CQtils.addMomentum(player);
         List<Entity> entities = level().getEntities(this, this.getBoundingBox().inflate(radius), entity -> entity != getOwner()
-                && !DamageSources.isFriendlyFireBetween(getOwner(), entity)
+                && !CQtils.isFriendlyFireBetween(getOwner(), entity)
                 && (entity instanceof LivingEntity)
                 && entity.isAlive()
                 && Utils.hasLineOfSight(level(), this, entity, true));

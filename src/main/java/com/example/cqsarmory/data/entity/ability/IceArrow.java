@@ -4,7 +4,6 @@ import com.example.cqsarmory.registry.EntityRegistry;
 import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.ice_tomb.IceTombEntity;
 import io.redspace.ironsspellbooks.entity.spells.snowball.FrostField;
 import io.redspace.ironsspellbooks.network.particles.ShockwaveParticlesPacket;
@@ -27,6 +26,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.PartEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
+import com.example.cqsarmory.utils.CQtils;
 
 public class IceArrow extends AbilityArrow{
 
@@ -138,7 +138,7 @@ public class IceArrow extends AbilityArrow{
                 PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, new ShockwaveParticlesPacket(new Vec3(tomb.getX(), tomb.getY() + .165f, tomb.getZ()), radius, ParticleRegistry.SNOWFLAKE_PARTICLE.get()));
             }
             level().getEntities(tomb.getFirstPassenger() == null ? tomb : tomb.getFirstPassenger(), tomb.getBoundingBox().inflate(radius, 4, radius), (enemy) ->
-                            !DamageSources.isFriendlyFireBetween(enemy, entity)
+                            !CQtils.isFriendlyFireBetween(enemy, entity)
                                     && Utils.hasLineOfSight(level(), tomb, enemy, true))
                     .forEach(enemy -> {
                         if (enemy instanceof LivingEntity livingEntity && livingEntity.distanceToSqr(tomb) < radius * radius) {

@@ -56,7 +56,7 @@ public class RefillSpell extends AbstractSpell {
     }
 
     @Override
-    public Optional<PlayableSound> getCastStartSound(CastContext castContext) {
+    public Optional<PlayableSound> provideCastStartSound(CastContext castContext) {
         return Optional.of(PlayableSound.standard(SoundEvents.CROSSBOW_LOADING_MIDDLE.value()));
     }
 
@@ -72,7 +72,7 @@ public class RefillSpell extends AbstractSpell {
 
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
-        if (!(castContext.asEntityCaster() instanceof LivingEntity entity)) return;
+        if (!(castContext.entityOwner() instanceof LivingEntity entity)) return;
         int newArrowCount = (int) entity.getAttributeValue(AttributeRegistry.QUIVER_CAPACITY);
         AbilityData.get(entity).quiverArrowCount = newArrowCount;
         PacketDistributor.sendToPlayer((ServerPlayer) entity, new SyncQuiverArrowsPacket(newArrowCount));

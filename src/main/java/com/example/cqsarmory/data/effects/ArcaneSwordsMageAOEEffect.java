@@ -1,11 +1,11 @@
 package com.example.cqsarmory.data.effects;
 
+import io.redspace.skillcasting.data.cast.CasterId;
 import com.example.cqsarmory.utils.CQtils;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonManager;
-import io.redspace.ironsspellbooks.capabilities.magic.SummonedEntitiesCastData;
+import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.entity.spells.summoned_weapons.SummonedClaymoreEntity;
 import io.redspace.ironsspellbooks.entity.spells.summoned_weapons.SummonedRapierEntity;
 import io.redspace.ironsspellbooks.entity.spells.summoned_weapons.SummonedSwordEntity;
@@ -34,7 +34,6 @@ public class ArcaneSwordsMageAOEEffect extends NonCurableEffect {
             Entity caster = livingEntity;
             //values extracted from level 4 summon swords spell getSpellPower()
             float power = (float) ((1 + 2 * 3) * livingEntity.getAttributeValue(AttributeRegistry.SPELL_POWER) * livingEntity.getAttributeValue(AttributeRegistry.ENDER_SPELL_POWER) * livingEntity.getAttributeValue(AttributeRegistry.ELDRITCH_SPELL_POWER));
-            SummonedEntitiesCastData summonedEntitiesCastData = new SummonedEntitiesCastData();
             AttributeModifier healthModifier = new AttributeModifier(
                     IronsSpellbooks.id("spell_power_health_bonus"), getHealthBonus(power), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
             AttributeModifier damageModifier = new AttributeModifier(
@@ -51,8 +50,8 @@ public class ArcaneSwordsMageAOEEffect extends NonCurableEffect {
                 weapon.getAttribute(Attributes.MAX_HEALTH).addPermanentModifier(healthModifier);
                 weapon.setHealth(weapon.getMaxHealth());
                 Entity creature = weapon;
+                SummonManager.setOwner(creature, CasterId.entity(caster), CQtils.getAOETimeSeconds(livingEntity) * 20);
                 level.addFreshEntity(creature);
-                SummonManager.initSummon(caster, creature, CQtils.getAOETimeSeconds(livingEntity) * 20, summonedEntitiesCastData);
             }
         }
 

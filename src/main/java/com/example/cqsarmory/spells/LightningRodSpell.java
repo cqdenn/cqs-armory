@@ -78,7 +78,7 @@ public class LightningRodSpell extends AbstractSpell {
 
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
-        Entity test = castContext.asEntityCaster();
+        Entity test = castContext.entityOwner();
         if (!(test instanceof LivingEntity entity)) return;
         LightningRodEntity rod = new LightningRodEntity(level, entity, getLifetime(), getRadius());
         rod.setDeltaMovement(entity.getForward().scale(0.75));

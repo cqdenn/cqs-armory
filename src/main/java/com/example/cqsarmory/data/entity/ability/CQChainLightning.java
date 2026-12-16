@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public class CQChainLightning extends ChainLightning {
     public CQChainLightning(Level level, Entity owner, Entity initialVictim, Vec3 zapStartPos) {
-        super(level, owner, initialVictim);
+        super(level, owner, zapStartPos, initialVictim);
         this.zapStartPos = zapStartPos;
     }
 

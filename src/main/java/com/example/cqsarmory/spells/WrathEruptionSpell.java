@@ -8,7 +8,6 @@ import io.redspace.ironsspellbooks.api.config.DefaultConfig;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.SpellRarity;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.network.particles.FieryExplosionParticlesPacket;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.PlayableSound;
@@ -21,11 +20,12 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 import java.util.Optional;
+import org.jetbrains.annotations.Nullable;
+import com.example.cqsarmory.utils.CQtils;
 
 public class WrathEruptionSpell extends AbstractSpell {
 
@@ -65,12 +65,12 @@ public class WrathEruptionSpell extends AbstractSpell {
     }
 
     @Override
-    public Optional<PlayableSound> getOnCastSound(CastContext castContext) {
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
         return Optional.of(PlayableSound.standard(SoundEvents.DRAGON_FIREBALL_EXPLODE));
     }
 
     @Override
-    public boolean canBeInterrupted(Player player) {
+    public boolean canBeInterrupted(@Nullable LivingEntity livingEntity) {
         return false;
     }
 
@@ -86,7 +86,7 @@ public class WrathEruptionSpell extends AbstractSpell {
 
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
-        Entity entity = castContext.asEntityCaster();
+        Entity entity = castContext.entityOwner();
         int radius = 4;
         var entities = level.getEntitiesOfClass(LivingEntity.class, entity.getBoundingBox().inflate(radius));
         float damage = 5 + 3 * AbilityData.get(entity).getRage();
@@ -99,7 +99,7 @@ public class WrathEruptionSpell extends AbstractSpell {
 
 
         for (LivingEntity target : entities) {
-            if (target != entity && !DamageSources.isFriendlyFireBetween(entity, target) && !target.isSpectator() && Utils.hasLineOfSight(level, entity.position(), target.getBoundingBox().getCenter(), true)) {
+            if (target != entity && !CQtils.isFriendlyFireBetween(entity, target) && !target.isSpectator() && Utils.hasLineOfSight(level, entity.position(), target.getBoundingBox().getCenter(), true)) {
                 target.hurt(damageSource, damage);
             }
         }

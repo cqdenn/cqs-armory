@@ -22,13 +22,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.jetbrains.annotations.Nullable;
 
 public class FlankStepSpell extends AbstractSpell {
 
@@ -68,12 +68,12 @@ public class FlankStepSpell extends AbstractSpell {
     }
 
     @Override
-    public boolean canBeInterrupted(Player player) {
+    public boolean canBeInterrupted(@Nullable LivingEntity livingEntity) {
         return false;
     }
 
     @Override
-    public Optional<PlayableSound> getOnCastSound(CastContext castContext) {
+    public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
         return Optional.of(PlayableSound.standard(SoundRegistry.BLOOD_STEP.get()));
     }
 
@@ -92,7 +92,7 @@ public class FlankStepSpell extends AbstractSpell {
     @Override
     public boolean checkPreCastConditions(CastContext castContext) {
         var target = RaycastBuilder.fromCast(castContext, PositionAnchor.CASTING_POSITION, getRange()).checkForBlocks(true).bbInflation(0.1f).build();
-        Entity entity = castContext.asEntityCaster();
+        Entity entity = castContext.entityOwner();
         if (target instanceof EntityHitResult entityHitResult && !entity.level().isClientSide) {
             if (entityHitResult.getEntity() instanceof LivingEntity living) {
                 if (entity instanceof ServerPlayer serverPlayer) {
@@ -112,7 +112,7 @@ public class FlankStepSpell extends AbstractSpell {
     public void onCast(ServerLevel level, CastContext castContext) {
         LivingEntity target = SkillcastingUtils.getTargetedLivingEntity(level, castContext);
         if (target != null) {
-            Entity entity = castContext.asEntityCaster();
+            Entity entity = castContext.entityOwner();
             Vec3 pos = target.position().add(target.getForward().multiply(-1, 0, -1));
             double y = Utils.findRelativeGroundLevel(level, pos, 2) + 0.1;
             double diff = y - target.position().y;

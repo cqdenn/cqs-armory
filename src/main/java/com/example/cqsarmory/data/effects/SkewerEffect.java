@@ -4,9 +4,7 @@ import com.example.cqsarmory.registry.CQSpellRegistry;
 import com.example.cqsarmory.registry.MobEffectRegistry;
 import com.example.cqsarmory.spells.SkewerSpell;
 import com.example.cqsarmory.utils.CQtils;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.skillcasting.data.selection.SkillSelectionManager;
 import net.minecraft.server.level.ServerLevel;
@@ -28,7 +26,7 @@ public class SkewerEffect extends NonCurableEffect {
     public static final float SKEWER_ATTACK_DAMAGE_MULTIPLIER = 1.3f;
 
     public double getDamage(Entity target, LivingEntity caster) {
-        ItemStack weaponItem = MagicData.get(caster).getCachedCastingEquipmentSlot().equals(SkillSelectionManager.OFFHAND) ? caster.getOffhandItem() : caster.getMainHandItem();
+        ItemStack weaponItem = CQtils.getLastCastWeaponItem(caster);
         float damage = (float) caster.getAttribute(Attributes.ATTACK_DAMAGE).getValue() * SKEWER_ATTACK_DAMAGE_MULTIPLIER;
         var source = CQSpellRegistry.SKEWER_SPELL.get().getDamageSource(caster.level(), null, caster);
         if (caster.level() instanceof ServerLevel serverLevel && target != null) {
@@ -43,7 +41,7 @@ public class SkewerEffect extends NonCurableEffect {
         var damageSource = CQSpellRegistry.SKEWER_SPELL.get().getDamageSource(livingEntity.level(), null, livingEntity);
         if (!list.isEmpty()) {
             for (Entity entity : list) {
-                if (entity instanceof LivingEntity target && !DamageSources.isFriendlyFireBetween(livingEntity, target) && Utils.hasLineOfSight(livingEntity.level(), livingEntity.position(), target.getBoundingBox().getCenter(), true)) {
+                if (entity instanceof LivingEntity target && !CQtils.isFriendlyFireBetween(livingEntity, target) && Utils.hasLineOfSight(livingEntity.level(), livingEntity.position(), target.getBoundingBox().getCenter(), true)) {
                     float damage = (float) getDamage(target, livingEntity);
                     //amp == spellLevel == stacks
                     int duration = SkewerSpell.getBleedDurationTicks(amplifier);

@@ -2,7 +2,6 @@ package com.example.cqsarmory.data.effects;
 
 import com.example.cqsarmory.registry.CQSpellRegistry;
 import com.example.cqsarmory.registry.MobEffectRegistry;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -10,6 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import java.util.List;
+import com.example.cqsarmory.utils.CQtils;
 
 public class ShieldBashEffect extends NonCurableEffect {
     public ShieldBashEffect(MobEffectCategory category, int color) {
@@ -24,7 +24,7 @@ public class ShieldBashEffect extends NonCurableEffect {
         var damageSource = CQSpellRegistry.SHIELD_BASH_SPELL.get().getDamageSource(livingEntity.level(), null, livingEntity);
         if (!list.isEmpty()) {
             for (Entity entity : list) {
-                if (entity instanceof LivingEntity target && !DamageSources.isFriendlyFireBetween(livingEntity, target)) {
+                if (entity instanceof LivingEntity target && !CQtils.isFriendlyFireBetween(livingEntity, target)) {
                     target.hurt(damageSource, (float) livingEntity.getAttribute(Attributes.ATTACK_DAMAGE).getValue() * SHIELD_BASH_ATTACK_DAMAGE_MULTIPLIER);
                     target.addEffect(new MobEffectInstance(MobEffectRegistry.STUNNED, 20 * (amplifier + 1), 100, false, false, true));
                     livingEntity.setDeltaMovement(0, 0, 0);

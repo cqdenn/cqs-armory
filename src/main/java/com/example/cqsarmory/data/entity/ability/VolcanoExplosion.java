@@ -3,7 +3,6 @@ package com.example.cqsarmory.data.entity.ability;
 import com.example.cqsarmory.registry.DamageTypes;
 import com.example.cqsarmory.registry.EntityRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.entity.spells.AoeEntity;
 import io.redspace.ironsspellbooks.particle.BlastwaveParticleOptions;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
@@ -22,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 import java.util.Optional;
+import com.example.cqsarmory.utils.CQtils;
 
 public class VolcanoExplosion extends AoeEntity {
     public VolcanoExplosion(EntityType<? extends Projectile> pEntityType, Level pLevel) {
@@ -89,7 +89,7 @@ public class VolcanoExplosion extends AoeEntity {
 
             }
             DamageSource volcano = new DamageSource(damageSources().damageTypes.getHolder(DamageTypes.VOLCANO).get(), getOwner(), getOwner());
-            var entities = level.getEntities(this, new AABB(this.position(), this.position()).inflate(radius, radius, radius), (targeted) -> !DamageSources.isFriendlyFireBetween(getOwner(), targeted));
+            var entities = level.getEntities(this, new AABB(this.position(), this.position()).inflate(radius, radius, radius), (targeted) -> !CQtils.isFriendlyFireBetween(getOwner(), targeted));
             for (Entity target : entities) {
                 if (target instanceof LivingEntity && Utils.hasLineOfSight(target.level(), this.position(), target.getBoundingBox().getCenter(), true)) {
                     target.hurt(volcano, damage);
