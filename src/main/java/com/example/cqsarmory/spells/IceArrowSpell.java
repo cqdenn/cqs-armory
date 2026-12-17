@@ -1,7 +1,6 @@
 package com.example.cqsarmory.spells;
 
 import com.example.cqsarmory.data.entity.ability.IceArrow;
-import com.example.cqsarmory.registry.SoundRegistry;
 import com.example.cqsarmory.utils.CQtils;
 import io.redspace.ironsspellbooks.api.config.DefaultConfig;
 import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
@@ -76,7 +75,7 @@ public class IceArrowSpell extends AbstractSpell {
 
     @Override
     public Optional<PlayableSound> provideOnCastSound(CastContext castContext) {
-        return Optional.of(PlayableSound.standard(SoundRegistry.ARROW_SHOOT_CQ.get()));
+        return Optional.of(PlayableSound.standard(SoundEvents.ARROW_SHOOT));
     }
 
     @Override

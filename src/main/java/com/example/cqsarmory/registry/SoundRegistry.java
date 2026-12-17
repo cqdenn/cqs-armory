@@ -4,7 +4,6 @@ import com.example.cqsarmory.CqsArmory;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -35,7 +34,6 @@ public class SoundRegistry {
     public static DeferredHolder<SoundEvent, SoundEvent> DWARF_HURT = registerSoundEvent("dwarf_hurt");
     public static DeferredHolder<SoundEvent, SoundEvent> DWARF_EAT = registerSoundEvent("dwarf_eat");
     public static DeferredHolder<SoundEvent, SoundEvent> DWARF_DRINK = registerSoundEvent("dwarf_drink");
-    public static DeferredHolder<SoundEvent, SoundEvent> ARROW_SHOOT_CQ = SOUND_EVENTS.register("arrow_shoot", () -> SoundEvents.ARROW_SHOOT);
 
 
 
