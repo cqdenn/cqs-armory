@@ -1,5 +1,6 @@
 package com.example.cqsarmory.utils;
 
+import com.example.cqsarmory.config.ServerConfigs;
 import com.example.cqsarmory.data.AbilityData;
 import com.example.cqsarmory.data.DamageData;
 import com.example.cqsarmory.data.entity.ability.*;
@@ -11,6 +12,7 @@ import io.redspace.bowattributes.registry.BowAttributes;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.api.spells.SpellDamageSource;
+import io.redspace.ironsspellbooks.entity.spells.wall_of_fire.WallOfFireEntity;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.entity.spells.ChainLightning;
@@ -40,6 +42,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -282,6 +285,13 @@ public class CQtils {
 
     public static ItemStack getLastCastWeaponItem(LivingEntity entity) {
         return getLastCastEquipmentSlot(entity).equals(SkillSelectionManager.OFFHAND) ? entity.getOffhandItem() : entity.getMainHandItem();
+    }
+
+    public static boolean hasNoInvulnerabilityTicks(DamageSource source) {
+        return (ServerConfigs.DISABLE_IFRAMES.get() && !(source.getDirectEntity() instanceof WallOfFireEntity) && !source.is(net.minecraft.world.damagesource.DamageTypes.IN_FIRE))
+                || source.getDirectEntity() instanceof AbilityArrow
+                || source.is(DamageTypes.BLEEDING)
+                || source.is(Tags.DamageTypes.IS_POISON);
     }
 
     public static boolean isFriendlyFireBetween(@Nullable Entity attacker, @Nullable Entity target) {

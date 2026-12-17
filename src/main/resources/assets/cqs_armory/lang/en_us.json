@@ -56,6 +56,8 @@
   "entity.cqs_armory.dwarf": "Dwarf",
   "entity.cqs_armory.phantom_phantom": "Phantom Phantom",
   "entity.cqs_armory.loglin": "Loglin",
+  "entity.cqs_armory.scorched_blaze": "Scorched Blaze",
+  "entity.cqs_armory.scorched_blaze.boss_bar": "Scorched Blaze - %s%% Damage Reduction",
 
   "ui.cqs_armory.weapon_damage": "%s%% Weapon Damage",
   "ui.cqs_armory.stun_duration": "%s Stun Duration",
