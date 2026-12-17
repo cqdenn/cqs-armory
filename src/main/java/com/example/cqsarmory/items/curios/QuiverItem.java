@@ -4,6 +4,7 @@ import com.example.cqsarmory.data.AbilityData;
 import com.example.cqsarmory.data.entity.ability.AbilityArrow;
 import com.example.cqsarmory.registry.AttributeRegistry;
 import com.example.cqsarmory.registry.CQComponentRegistry;
+import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.item.curios.CurioBaseItem;
 import io.redspace.ironsspellbooks.item.weapons.AttributeContainer;
 import io.redspace.skillcasting.data.skill.ISkillContainer;
@@ -40,7 +41,7 @@ public class QuiverItem extends CurioBaseItem {
                 SoundEvents.ARROW_SHOOT,
                 SoundSource.PLAYERS,
                 1.0F,
-                1.0F / (level.getRandom().nextFloat() * 0.4F + 1.2F) + AbilityData.get(player).bowVelocity * 0.5F
+                1.0F / (Utils.random.nextFloat() * 0.4F + 1.2F) + AbilityData.get(player).bowVelocity * 0.5F
         );
     }
 }

@@ -187,7 +187,7 @@ public class PhantomPhantom extends Phantom implements PreventDismount {
         public void stop() {
             PhantomPhantom.this.anchorPoint = PhantomPhantom.this.level()
                     .getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, PhantomPhantom.this.anchorPoint)
-                    .above(10 + PhantomPhantom.this.random.nextInt(20));
+                    .above(10 + Utils.random.nextInt(20));
         }
 
         @Override
@@ -205,14 +205,14 @@ public class PhantomPhantom extends Phantom implements PreventDismount {
                     }
                     PhantomPhantom.this.attackPhase = PhantomPhantom.AttackPhase.SWOOP;
                     this.setAnchorAboveTarget();
-                    this.nextSweepTick = this.adjustedTickDelay((8 + PhantomPhantom.this.random.nextInt(4)) * 20);
-                    PhantomPhantom.this.playSound(SoundEvents.PHANTOM_SWOOP, 10.0F, 0.95F + PhantomPhantom.this.random.nextFloat() * 0.1F);
+                    this.nextSweepTick = this.adjustedTickDelay((8 + Utils.random.nextInt(4)) * 20);
+                    PhantomPhantom.this.playSound(SoundEvents.PHANTOM_SWOOP, 10.0F, 0.95F + Utils.random.nextFloat() * 0.1F);
                 }
             }
         }
 
         private void setAnchorAboveTarget() {
-            PhantomPhantom.this.anchorPoint = PhantomPhantom.this.getTarget().blockPosition().above(20 + PhantomPhantom.this.random.nextInt(20));
+            PhantomPhantom.this.anchorPoint = PhantomPhantom.this.getTarget().blockPosition().above(20 + Utils.random.nextInt(20));
             if (PhantomPhantom.this.anchorPoint.getY() < PhantomPhantom.this.level().getSeaLevel()) {
                 PhantomPhantom.this.anchorPoint = new BlockPos(
                         PhantomPhantom.this.anchorPoint.getX(), PhantomPhantom.this.level().getSeaLevel() + 1, PhantomPhantom.this.anchorPoint.getZ()
@@ -246,9 +246,9 @@ public class PhantomPhantom extends Phantom implements PreventDismount {
 
         @Override
         public void start() {
-            this.distance = 5.0F + PhantomPhantom.this.random.nextFloat() * 10.0F;
-            this.height = -4.0F + PhantomPhantom.this.random.nextFloat() * 9.0F;
-            this.clockwise = PhantomPhantom.this.random.nextBoolean() ? 1.0F : -1.0F;
+            this.distance = 5.0F + Utils.random.nextFloat() * 10.0F;
+            this.height = -4.0F + Utils.random.nextFloat() * 9.0F;
+            this.clockwise = Utils.random.nextBoolean() ? 1.0F : -1.0F;
             this.selectNext();
         }
 
@@ -259,11 +259,11 @@ public class PhantomPhantom extends Phantom implements PreventDismount {
                 shootWindCharge();
             }*/
 
-            if (PhantomPhantom.this.random.nextInt(this.adjustedTickDelay(350)) == 0) {
-                this.height = -4.0F + PhantomPhantom.this.random.nextFloat() * 9.0F;
+            if (Utils.random.nextInt(this.adjustedTickDelay(350)) == 0) {
+                this.height = -4.0F + Utils.random.nextFloat() * 9.0F;
             }
 
-            if (PhantomPhantom.this.random.nextInt(this.adjustedTickDelay(250)) == 0) {
+            if (Utils.random.nextInt(this.adjustedTickDelay(250)) == 0) {
                 this.distance++;
                 if (this.distance > 15.0F) {
                     this.distance = 5.0F;
@@ -271,8 +271,8 @@ public class PhantomPhantom extends Phantom implements PreventDismount {
                 }
             }
 
-            if (PhantomPhantom.this.random.nextInt(this.adjustedTickDelay(450)) == 0) {
-                this.angle = PhantomPhantom.this.random.nextFloat() * 2.0F * (float) Math.PI;
+            if (Utils.random.nextInt(this.adjustedTickDelay(450)) == 0) {
+                this.angle = Utils.random.nextFloat() * 2.0F * (float) Math.PI;
                 this.selectNext();
             }
 

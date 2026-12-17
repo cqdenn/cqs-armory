@@ -1,5 +1,6 @@
 package com.example.cqsarmory.data.entity.goals;
 
+import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.goals.WarlockAttackGoal;
 import io.redspace.skillcasting.data.SkillcastingData;
 import io.redspace.skillcasting.data.cast.ActiveCast;
@@ -36,7 +37,7 @@ public class SkillcastingWarriorGoal extends WarlockAttackGoal {
                 strafeForwards = .5f * meleeMoveSpeedModifier * (4 * distanceSquared > meleeRange * meleeRange ? 1.5f : -1);
                 //we do a little strafing
                 if (++strafeTime > 25) {
-                    if (mob.getRandom().nextDouble() < .1) {
+                    if (Utils.random.nextDouble() < .1) {
                         strafingClockwise = !strafingClockwise;
                         strafeTime = 0;
                     }
@@ -80,7 +81,7 @@ public class SkillcastingWarriorGoal extends WarlockAttackGoal {
     private void maybeCancelContinuousCastOnDamage() {
         if (isCasting() && mob.getLastHurtByMobTimestamp() == mob.tickCount - 1 &&
                 SkillcastingData.get(mob).getActiveCastType() == CastType.CONTINUOUS &&
-                mob.getRandom().nextFloat() > mob.getHealth() / mob.getMaxHealth()) {
+                Utils.random.nextFloat() > mob.getHealth() / mob.getMaxHealth()) {
             interruptCast();
         }
     }

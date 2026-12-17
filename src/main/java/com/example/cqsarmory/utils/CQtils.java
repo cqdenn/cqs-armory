@@ -96,7 +96,7 @@ public class CQtils {
                                                 p_352852_.value(),
                                                 player.getSoundSource(),
                                                 1.0F,
-                                                1.0F / (player.level().getRandom().nextFloat() * 0.5F + 1.0F) + 0.2F
+                                                1.0F / (Utils.random.nextFloat() * 0.5F + 1.0F) + 0.2F
                                         )
                                 );
                     }
@@ -246,7 +246,7 @@ public class CQtils {
                     SoundEvents.SHIELD_BREAK,
                     player.getSoundSource(),
                     1F,
-                    0.8F + player.level().random.nextFloat() * 0.4F
+                    0.8F + Utils.random.nextFloat() * 0.4F
             );
         }
     }

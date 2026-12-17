@@ -40,7 +40,7 @@ public class GraveyardMageAOEEffect extends NonCurableEffect {
             Vec3 castOrigin = caster.position().add(Vec3.ZERO);
             float casterYawRad = (float) Math.atan2(livingEntity.getForward().normalize().x, livingEntity.getForward().normalize().z);
             float casterYawDeg = casterYawRad * Mth.RAD_TO_DEG;
-            RandomSource random = world.random;
+            RandomSource random = Utils.random;
 
             for (int i = 0; i < count; i++) {
                 ItemStack[] equipment = getEquipment(spellPower, random, skillLevel);

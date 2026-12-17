@@ -3,6 +3,7 @@ package com.example.cqsarmory.utils;
 import com.example.cqsarmory.CqsArmory;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.render.SpellRenderingHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -46,21 +47,21 @@ public class RenderingUtils {
         BlockParticleOption blockparticleoption = new BlockParticleOption(ParticleTypes.DUST_PILLAR, level.getBlockState(blockpos));
 
         for (int i = 0; (float) i < (float) 750 / 3.0F; i++) {
-            double d0 = vec3.x + level.getRandom().nextGaussian() / 2.0;
+            double d0 = vec3.x + Utils.random.nextGaussian() / 2.0;
             double d1 = vec3.y;
-            double d2 = vec3.z + level.getRandom().nextGaussian() / 2.0;
-            double d3 = level.getRandom().nextGaussian() * 0.2F;
-            double d4 = level.getRandom().nextGaussian() * 0.2F;
-            double d5 = level.getRandom().nextGaussian() * 0.2F;
+            double d2 = vec3.z + Utils.random.nextGaussian() / 2.0;
+            double d3 = Utils.random.nextGaussian() * 0.2F;
+            double d4 = Utils.random.nextGaussian() * 0.2F;
+            double d5 = Utils.random.nextGaussian() * 0.2F;
             level.addParticle(blockparticleoption, d0, d1, d2, d3, d4, d5);
         }
         for (int j = 0; (float) j < (float) 750 / 1.5F; j+=2) {
-            double d6 = vec3.x + 2.5 * Math.cos((double) j) + level.getRandom().nextGaussian() / 2.0;
+            double d6 = vec3.x + 2.5 * Math.cos((double) j) + Utils.random.nextGaussian() / 2.0;
             double d7 = vec3.y;
-            double d8 = vec3.z + 2.5 * Math.sin((double) j) + level.getRandom().nextGaussian() / 2.0;
-            double d9 = level.getRandom().nextGaussian() * 0.05F;
-            double d10 = level.getRandom().nextGaussian() * 0.05F;
-            double d11 = level.getRandom().nextGaussian() * 0.05F;
+            double d8 = vec3.z + 2.5 * Math.sin((double) j) + Utils.random.nextGaussian() / 2.0;
+            double d9 = Utils.random.nextGaussian() * 0.05F;
+            double d10 = Utils.random.nextGaussian() * 0.05F;
+            double d11 = Utils.random.nextGaussian() * 0.05F;
             level.addParticle(blockparticleoption, d6, d7, d8, d9, d10, d11);
         }
     }

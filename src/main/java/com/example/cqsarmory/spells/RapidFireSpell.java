@@ -156,7 +156,7 @@ public class RapidFireSpell extends AbstractSpell {
                     SoundEvents.ARROW_SHOOT,
                     SoundSource.PLAYERS,
                     1.0F,
-                    1.0F / (level.getRandom().nextFloat() * 0.4F + 1.2F) + 0.5F
+                    1.0F / (Utils.random.nextFloat() * 0.4F + 1.2F) + 0.5F
             );
         }
         level.addFreshEntity(projectile);

@@ -123,9 +123,9 @@ public class FireworkProjectile extends AbilityArrow {
                             this.getX(),
                             this.getY(),
                             this.getZ(),
-                            this.random.nextGaussian() * 0.05,
+                            Utils.random.nextGaussian() * 0.05,
                             -this.getDeltaMovement().y * 0.5,
-                            this.random.nextGaussian() * 0.05
+                            Utils.random.nextGaussian() * 0.05
                     );
         }
 

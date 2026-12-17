@@ -10,6 +10,7 @@ import io.redspace.ironsspellbooks.api.config.DefaultConfig;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.SpellAnimations;
 import io.redspace.ironsspellbooks.api.spells.SpellRarity;
+import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.skillcasting.animation.AnimationHolder;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.skillcasting.data.CastContext;
@@ -170,7 +171,7 @@ public class PiercingArrowSpell extends AbstractSpell {
                     SoundEvents.ARROW_SHOOT,
                     SoundSource.PLAYERS,
                     1.0F,
-                    1.0F / (level.getRandom().nextFloat() * 0.4F + 1.2F) + 0.5F
+                    1.0F / (Utils.random.nextFloat() * 0.4F + 1.2F) + 0.5F
             );
         }
     }
