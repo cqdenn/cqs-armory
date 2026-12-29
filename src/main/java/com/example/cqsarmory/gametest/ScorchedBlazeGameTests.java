@@ -30,14 +30,17 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,18 +58,62 @@ public class ScorchedBlazeGameTests {
         return helper.getLevel().getEntitiesOfClass(MagicFireball.class, blaze.getBoundingBox().inflate(16), fireball -> fireball.getOwner() == blaze).size();
     }
 
+    private static void assertHealth(GameTestHelper helper, ScorchedBlaze blaze, float expected, String what) {
+        helper.assertTrue(Math.abs(blaze.getHealth() - expected) < 0.01f, what + " is " + blaze.getHealth() + ", expected " + expected);
+    }
+
     @GameTest(template = "boss_arena")
     public static void damageReductionScalesWithLiveRods(GameTestHelper helper) {
         ScorchedBlaze blaze = spawnBlaze(helper);
         blaze.hurt(blaze.damageSources().magic(), 100);
-        helper.assertValueEqual(blaze.getHealth(), 980f, "health after a hit with four rods");
+        assertHealth(helper, blaze, 970.5f, "health after a hit with four rods");
         blaze.destroyRod(0);
         blaze.destroyRod(1);
         blaze.invulnerableTime = 0;
-        helper.assertValueEqual(blaze.damageReduction(), 0.4f, "damage reduction with two rods");
+        helper.assertValueEqual(blaze.damageReduction(), 0.3f, "damage reduction with two rods");
         blaze.hurt(blaze.damageSources().magic(), 100);
-        helper.assertValueEqual(blaze.getHealth(), 920f, "health after a hit with two rods");
+        assertHealth(helper, blaze, 932f, "health after a hit with two rods");
         helper.succeed();
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void smallHitSkipsLimiter(GameTestHelper helper) {
+        ScorchedBlaze blaze = spawnBlaze(helper);
+        blaze.hurt(blaze.damageSources().magic(), 50);
+        assertHealth(helper, blaze, 980f, "blaze health");
+        helper.succeed();
+    }
+
+    @GameTest(template = "boss_arena", timeoutTicks = 300)
+    public static void limiterStaysOffUntilSpecialEnds(GameTestHelper helper) {
+        ScorchedBlaze blaze = spawnBlaze(helper);
+        blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
+        helper.runAfterDelay(40, () -> {
+            for (ScorchedBlazeRod rod : blaze.getParts()) {
+                blaze.destroyRod(rod.index);
+            }
+            blaze.hurt(blaze.damageSources().magic(), 100);
+            assertHealth(helper, blaze, 900f, "health after a hit during the special");
+        });
+        helper.runAfterDelay(ScorchedBlazeSpecialType.FIRE_POOLS.durationTicks + 5, () -> {
+            blaze.hurt(blaze.damageSources().magic(), 100);
+            assertHealth(helper, blaze, 852.5f, "health after a hit past the special");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "boss_arena", timeoutTicks = 300)
+    public static void returningRodHitDamagesBlaze(GameTestHelper helper) {
+        ScorchedBlaze blaze = spawnBlaze(helper);
+        blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
+        helper.runAfterDelay(ScorchedBlazeSpecialType.FIRE_POOLS.durationTicks + 3, () -> {
+            ScorchedBlazeRod rod = blaze.getParts()[0];
+            helper.assertFalse(rod.isDocked(), "rod 0 already docked");
+            rod.hurt(blaze.damageSources().magic(), 100);
+            helper.assertValueEqual(blaze.getRodHealth(0), ScorchedBlaze.ROD_MAX_HEALTH, "returning rod health");
+            assertHealth(helper, blaze, 970.5f, "blaze health");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "boss_arena")
@@ -74,7 +121,7 @@ public class ScorchedBlazeGameTests {
         ScorchedBlaze blaze = spawnBlaze(helper);
         blaze.getParts()[0].hurt(blaze.damageSources().magic(), 100);
         helper.assertValueEqual(blaze.getRodHealth(0), ScorchedBlaze.ROD_MAX_HEALTH, "docked rod health");
-        helper.assertValueEqual(blaze.getHealth(), 980f, "blaze health");
+        assertHealth(helper, blaze, 970.5f, "blaze health");
         helper.succeed();
     }
 
@@ -83,7 +130,7 @@ public class ScorchedBlazeGameTests {
         ScorchedBlaze blaze = spawnBlaze(helper);
         blaze.hurt(blaze.damageSources().magic(), 100);
         blaze.getParts()[0].hurt(blaze.damageSources().magic(), 100);
-        helper.assertValueEqual(blaze.getHealth(), 980f, "blaze health");
+        assertHealth(helper, blaze, 970.5f, "blaze health");
         helper.succeed();
     }
 
@@ -111,27 +158,42 @@ public class ScorchedBlazeGameTests {
     @GameTest(template = "boss_arena")
     public static void bossBarShowsReduction(GameTestHelper helper) {
         ScorchedBlaze blaze = spawnBlaze(helper);
-        helper.assertValueEqual(blaze.bossBarTitle().getString(), "Scorched Blaze - 80% Damage Reduction", "boss bar title");
-        blaze.destroyRod(0);
         helper.assertValueEqual(blaze.bossBarTitle().getString(), "Scorched Blaze - 60% Damage Reduction", "boss bar title");
+        blaze.destroyRod(0);
+        helper.assertValueEqual(blaze.bossBarTitle().getString(), "Scorched Blaze - 45% Damage Reduction", "boss bar title");
         helper.succeed();
     }
 
     @GameTest(template = "boss_arena")
     public static void castableSpecialsFollowRodCount(GameTestHelper helper) {
         ScorchedBlaze blaze = spawnBlaze(helper);
-        helper.assertValueEqual(blaze.castableSpecials(), List.of(ScorchedBlazeSpecialType.values()), "specials with four rods");
+        helper.assertValueEqual(blaze.castableSpecials(), List.of(ScorchedBlazeSpecialType.FIRE_WALL, ScorchedBlazeSpecialType.FIRE_POOLS,
+                ScorchedBlazeSpecialType.CHARGED_FIREBALL, ScorchedBlazeSpecialType.BULLET_HELL), "specials with four rods");
         blaze.destroyRod(0);
         helper.assertTrue(blaze.castableSpecials().contains(ScorchedBlazeSpecialType.BULLET_HELL), "bullet hell not castable with three rods");
         blaze.destroyRod(1);
         helper.assertFalse(blaze.castableSpecials().contains(ScorchedBlazeSpecialType.BULLET_HELL), "bullet hell castable with two rods");
         helper.assertTrue(blaze.castableSpecials().contains(ScorchedBlazeSpecialType.FIRE_WALL), "fire wall not castable with two rods");
         blaze.destroyRod(2);
-        helper.assertFalse(blaze.castableSpecials().contains(ScorchedBlazeSpecialType.FIRE_WALL), "fire wall castable with one rod");
-        helper.assertTrue(blaze.castableSpecials().contains(ScorchedBlazeSpecialType.FIRE_FOUNTAIN), "fire fountain not castable with one rod");
+        helper.assertValueEqual(blaze.castableSpecials(), List.of(ScorchedBlazeSpecialType.FIRE_POOLS, ScorchedBlazeSpecialType.CHARGED_FIREBALL), "specials with one rod");
         blaze.destroyRod(3);
         helper.assertTrue(blaze.castableSpecials().isEmpty(), "specials castable with no rods");
         helper.succeed();
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void dockedRodHitboxSpins(GameTestHelper helper) {
+        ScorchedBlaze blaze = spawnBlaze(helper);
+        ScorchedBlazeRod rod = blaze.getParts()[0];
+        Vec3[] before = new Vec3[1];
+        helper.runAfterDelay(5, () -> before[0] = rod.position().subtract(blaze.position()).multiply(1, 0, 1));
+        helper.runAfterDelay(25, () -> {
+            Vec3 after = rod.position().subtract(blaze.position()).multiply(1, 0, 1);
+            double distance = 1.125 * Math.sqrt(2);
+            helper.assertTrue(Math.abs(before[0].length() - distance) < 0.01 && Math.abs(after.length() - distance) < 0.01, "rod left its circle");
+            helper.assertTrue(Math.abs(before[0].dot(after)) < 0.05, "rod did not make a quarter turn, dot product " + before[0].dot(after));
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "boss_arena", timeoutTicks = 400)
@@ -163,7 +225,7 @@ public class ScorchedBlazeGameTests {
             helper.assertValueEqual(blaze.getRodHealth(0), ScorchedBlaze.ROD_MAX_HEALTH - 100, "rod health");
             helper.assertValueEqual(blaze.getHealth(), 1000f, "blaze health after a rod hit");
             blaze.hurt(blaze.damageSources().magic(), 100);
-            helper.assertValueEqual(blaze.getHealth(), 980f, "blaze health after a blaze hit");
+            assertHealth(helper, blaze, 960f, "blaze health after a blaze hit");
             helper.succeed();
         });
     }
@@ -350,9 +412,23 @@ public class ScorchedBlazeGameTests {
         ScorchedBlaze blaze = spawnBlaze(helper);
         blaze.setTarget(helper.spawnWithNoFreeWill(EntityType.PIG, 10, 2, 16));
         blaze.startSpecial(ScorchedBlazeSpecialType.CHARGED_FIREBALL);
-        helper.runAfterDelay(100, () -> blaze.destroyRod(0));
+        helper.runAfterDelay(100, () -> {
+            blaze.destroyRod(0);
+            helper.assertTrue(blaze.activeSpecial() == null, "special still active");
+        });
         helper.runAfterDelay(ScorchedBlaze.ROD_FLIGHT_TICKS + 200 + 2, () -> {
             helper.assertValueEqual(chargedFireballCount(helper, blaze), 0, "charged fireballs");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void chargedFireballEndsWhenRodBreaksInFlight(GameTestHelper helper) {
+        ScorchedBlaze blaze = spawnBlaze(helper);
+        blaze.startSpecial(ScorchedBlazeSpecialType.CHARGED_FIREBALL);
+        helper.runAfterDelay(10, () -> {
+            blaze.destroyRod(0);
+            helper.assertTrue(blaze.activeSpecial() == null, "special still active");
             helper.succeed();
         });
     }
@@ -381,6 +457,120 @@ public class ScorchedBlazeGameTests {
         ScorchedBlaze blaze = helper.spawn(EntityRegistry.SCORCHED_BLAZE.get(), 10, 2, 10);
         blaze.setTarget(helper.spawnWithNoFreeWill(EntityType.PIG, 10, 2, 15));
         helper.succeedWhen(() -> helper.assertTrue(blaze.activeSpecial() != null, "no special started"));
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void meleeLandsAfterWindup(GameTestHelper helper) {
+        ScorchedBlaze blaze = helper.spawn(EntityRegistry.SCORCHED_BLAZE.get(), 10, 2, 10);
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, 10, 2, 12);
+        blaze.setTarget(pig);
+        helper.runAfterDelay(6, () -> helper.assertFalse(wasHurt(pig), "pig hurt during the windup"));
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(wasHurt(pig), "pig not hurt after the windup");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void meleeMissesTargetThatLeft(GameTestHelper helper) {
+        ScorchedBlaze blaze = helper.spawn(EntityRegistry.SCORCHED_BLAZE.get(), 10, 2, 10);
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, 10, 2, 12);
+        blaze.setTarget(pig);
+        helper.runAfterDelay(6, () -> pig.moveTo(pig.position().add(0, 0, 6)));
+        helper.runAfterDelay(16, () -> {
+            helper.assertFalse(wasHurt(pig), "pig hurt out of reach");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void specialCancelsPendingHit(GameTestHelper helper) {
+        ScorchedBlaze blaze = helper.spawn(EntityRegistry.SCORCHED_BLAZE.get(), 10, 2, 10);
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, 10, 2, 12);
+        blaze.setTarget(pig);
+        helper.runAfterDelay(4, () -> blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS));
+        helper.runAfterDelay(25, () -> {
+            helper.assertFalse(wasHurt(pig), "pig hurt by an attack the special cancelled");
+            helper.succeed();
+        });
+    }
+
+    // Blazes hover up out of bite reach at random; a ceiling holds this one down.
+    private static void placeCeilingOverBlaze(GameTestHelper helper) {
+        for (BlockPos pos : BlockPos.betweenClosed(9, 6, 9, 11, 6, 11)) {
+            helper.setBlock(pos, Blocks.STONE);
+        }
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void burstFollowsSpinOutsideBiteReach(GameTestHelper helper) {
+        placeCeilingOverBlaze(helper);
+        ScorchedBlaze blaze = helper.spawn(EntityRegistry.SCORCHED_BLAZE.get(), 10, 2, 10);
+        blaze.setTarget(helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(10.5, 2, 14)));
+        AtomicInteger fireballs = new AtomicInteger();
+        Consumer<EntityJoinLevelEvent> counter = event -> {
+            if (event.getEntity() instanceof SmallMagicFireball fireball && fireball.getOwner() == blaze) {
+                fireballs.incrementAndGet();
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(counter);
+        helper.runAfterDelay(50, () -> {
+            NeoForge.EVENT_BUS.unregister(counter);
+            helper.assertValueEqual(fireballs.get(), 3, "fireballs after the spin");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void biteFollowsSpin(GameTestHelper helper) {
+        placeCeilingOverBlaze(helper);
+        ScorchedBlaze blaze = helper.spawn(EntityRegistry.SCORCHED_BLAZE.get(), 10, 2, 10);
+        IronGolem golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 10, 2, 12);
+        blaze.setTarget(golem);
+        helper.runAfterDelay(20, () -> helper.assertValueEqual(golem.getHealth(), 88f, "golem health after the spin"));
+        helper.runAfterDelay(45, () -> {
+            helper.assertTrue(golem.getHealth() < 88f, "golem not bitten after the spin");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void burstWaitsForWindup(GameTestHelper helper) {
+        ScorchedBlaze blaze = helper.spawn(EntityRegistry.SCORCHED_BLAZE.get(), 10, 2, 4);
+        blaze.setTarget(helper.spawnWithNoFreeWill(EntityType.PIG, 10, 2, 17));
+        AtomicInteger fireballs = new AtomicInteger();
+        Consumer<EntityJoinLevelEvent> counter = event -> {
+            if (event.getEntity() instanceof SmallMagicFireball fireball && fireball.getOwner() == blaze) {
+                fireballs.incrementAndGet();
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(counter);
+        helper.runAfterDelay(6, () -> helper.assertValueEqual(fireballs.get(), 0, "fireballs during the windup"));
+        helper.runAfterDelay(30, () -> {
+            NeoForge.EVENT_BUS.unregister(counter);
+            helper.assertValueEqual(fireballs.get(), 3, "fireballs in the burst");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void fireballsLeaveFromMouth(GameTestHelper helper) {
+        ScorchedBlaze blaze = helper.spawn(EntityRegistry.SCORCHED_BLAZE.get(), 10, 2, 4);
+        blaze.setTarget(helper.spawnWithNoFreeWill(EntityType.PIG, 10, 2, 17));
+        List<Double> distancesFromMouth = new ArrayList<>();
+        Consumer<EntityJoinLevelEvent> recorder = event -> {
+            if (event.getEntity() instanceof SmallMagicFireball fireball && fireball.getOwner() == blaze) {
+                Vec3 mouth = blaze.position().add(0, 1.875, 0).add(Vec3.directionFromRotation(0, blaze.yBodyRot).scale(0.75));
+                distancesFromMouth.add(fireball.getBoundingBox().getCenter().distanceTo(mouth));
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(recorder);
+        helper.runAfterDelay(30, () -> {
+            NeoForge.EVENT_BUS.unregister(recorder);
+            helper.assertValueEqual(distancesFromMouth.size(), 3, "fireballs in the burst");
+            helper.assertTrue(distancesFromMouth.stream().allMatch(distance -> distance < 0.01), "fireballs spawned " + distancesFromMouth + " blocks from the mouth");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "boss_arena", timeoutTicks = 200)
@@ -479,6 +669,25 @@ public class ScorchedBlazeGameTests {
             NeoForge.EVENT_BUS.unregister(counter);
             helper.assertTrue(blaze.activeSpecial() == null, "special active after death");
             helper.assertValueEqual(fireballsAfterDeath.get(), 0, "fireballs after death");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void blazeKilledByItsOwnFireWallHit(GameTestHelper helper) {
+        ScorchedBlaze blaze = spawnBlaze(helper);
+        Pig onWall = helper.spawnWithNoFreeWill(EntityType.PIG, 14, 2, 14);
+        Consumer<LivingIncomingDamageEvent> killAttacker = event -> {
+            if (event.getEntity() == onWall) {
+                blaze.kill();
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(killAttacker);
+        blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_WALL);
+        helper.runAfterDelay(ScorchedBlaze.ROD_FLIGHT_TICKS + 5, () -> {
+            NeoForge.EVENT_BUS.unregister(killAttacker);
+            helper.assertTrue(blaze.isDeadOrDying(), "blaze still alive");
+            helper.assertTrue(blaze.activeSpecial() == null, "special still active");
             helper.succeed();
         });
     }

@@ -1,5 +1,6 @@
 package com.example.cqsarmory.data.entity.living;
 
+import io.redspace.ironsspellbooks.entity.mobs.ice_spider.ICritablePartEntity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.damagesource.DamageSource;
@@ -10,11 +11,13 @@ import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.PartEntity;
 
-public class ScorchedBlazeRod extends PartEntity<ScorchedBlaze> implements TraceableEntity {
+public class ScorchedBlazeRod extends PartEntity<ScorchedBlaze> implements TraceableEntity, ICritablePartEntity {
     public static final int INVULNERABILITY_TICKS = 10;
+    static final int HURT_DURATION = 10;
     private static final EntityDimensions DIMENSIONS = EntityDimensions.scalable(0.75f, 1.5f);
 
     public final int index;
+    public int hurtTime;
     boolean docked = true;
 
     public ScorchedBlazeRod(ScorchedBlaze parent, int index) {

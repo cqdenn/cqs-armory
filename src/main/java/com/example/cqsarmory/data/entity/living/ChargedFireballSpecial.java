@@ -1,6 +1,5 @@
 package com.example.cqsarmory.data.entity.living;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.fireball.MagicFireball;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -19,10 +18,10 @@ public class ChargedFireballSpecial extends ScorchedBlazeSpecial {
 
     @Override
     public void tickAttack(int attackTicks) {
-        if (this.blaze.liveRodCount() < this.blaze.specialRods().size() || attackTicks > CHARGE_TICKS) {
+        if (attackTicks > CHARGE_TICKS) {
             return;
         }
-        Vec3 chargePoint = this.blaze.position().add(0, this.blaze.getBbHeight() + HEIGHT_ABOVE_HEAD, 0);
+        Vec3 chargePoint = this.blaze.position().add(0, this.chargeHeight(), 0);
         Level level = this.blaze.level();
         if (level instanceof ServerLevel serverLevel) {
             if (attackTicks == 0) {
@@ -31,14 +30,27 @@ public class ChargedFireballSpecial extends ScorchedBlazeSpecial {
                 this.fire(serverLevel, chargePoint, this.blaze.getTarget());
             }
         } else {
-            this.spawnChargeParticles(level, chargePoint, (float) attackTicks / CHARGE_TICKS);
+            this.spawnChargeParticles(level, chargePoint);
         }
+    }
+
+    public double chargeHeight() {
+        return this.blaze.getBbHeight() + HEIGHT_ABOVE_HEAD;
+    }
+
+    public float chargeProgress(float partialTick) {
+        return (this.blaze.specialAttackTicks() + partialTick) / CHARGE_TICKS;
+    }
+
+    @Override
+    public void onRodDestroyed(ScorchedBlazeRod rod) {
+        this.blaze.endSpecial();
     }
 
     private void fire(ServerLevel level, Vec3 chargePoint, LivingEntity target) {
         int rods = this.blaze.specialRods().size();
         MagicFireball fireball = new MagicFireball(level, this.blaze);
-        fireball.setPos(chargePoint);
+        fireball.setPos(chargePoint.subtract(0, fireball.getBbHeight() / 2, 0));
         fireball.setDamage(DAMAGE_PER_ROD * rods);
         fireball.setRadius(1 + 0.5f * rods);
         fireball.shoot(target.getEyePosition().subtract(chargePoint).normalize(), 1.0f);
@@ -46,16 +58,11 @@ public class ChargedFireballSpecial extends ScorchedBlazeSpecial {
         this.blaze.triggerAnim("attack", "spell_burst");
     }
 
-    private void spawnChargeParticles(Level level, Vec3 chargePoint, float progress) {
+    private void spawnChargeParticles(Level level, Vec3 chargePoint) {
         for (ScorchedBlazeRod rod : this.blaze.liveRods()) {
             Vec3 start = rod.getBoundingBox().getCenter();
             Vec3 velocity = chargePoint.subtract(start).scale(0.05);
             level.addParticle(ParticleHelper.FIRE, start.x, start.y, start.z, velocity.x, velocity.y, velocity.z);
-        }
-        double radius = 0.5 + 1.5 * progress;
-        for (int i = 0; i < 6; i++) {
-            Vec3 offset = new Vec3(Utils.random.nextGaussian(), Utils.random.nextGaussian(), Utils.random.nextGaussian()).normalize().scale(radius);
-            level.addParticle(ParticleHelper.FIRE, chargePoint.x + offset.x, chargePoint.y + offset.y, chargePoint.z + offset.z, 0, 0, 0);
         }
     }
 }

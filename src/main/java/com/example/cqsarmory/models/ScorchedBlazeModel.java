@@ -10,9 +10,11 @@ import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.model.GeoModel;
 
+import java.util.List;
+
 public class ScorchedBlazeModel extends GeoModel<ScorchedBlaze> {
     public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "textures/entity/blaze_bulwark.png");
-    private static final String[] ROD_BONES = {"rod_front_right", "rod_front_left", "rod_back_right", "rod_back_left"};
+    public static final List<String> ROD_BONES = List.of("rod_front_right", "rod_front_left", "rod_back_right", "rod_back_left");
 
     @Override
     public ResourceLocation getTextureResource(ScorchedBlaze object) {
@@ -35,31 +37,28 @@ public class ScorchedBlazeModel extends GeoModel<ScorchedBlaze> {
         float partialTick = state.getPartialTick();
         Vec3 blazePosition = blaze.getPosition(partialTick);
         float bodyYaw = Mth.rotLerp(partialTick, blaze.yBodyRotO, blaze.yBodyRot);
-        boolean anyFlying = false;
+        float spin = blaze.rodSpin(partialTick);
+        GeoBone rods = this.getAnimationProcessor().getBone("rods");
+        rods.setRotX(0);
+        rods.setRotY(spin);
+        rods.setRotZ(0);
         for (ScorchedBlazeRod rod : blaze.getParts()) {
-            GeoBone bone = this.getAnimationProcessor().getBone(ROD_BONES[rod.index]);
+            GeoBone bone = this.getAnimationProcessor().getBone(ROD_BONES.get(rod.index));
             bone.setHidden(!blaze.isRodAlive(rod.index));
             if (rod.isDocked()) {
                 continue;
             }
-            anyFlying = true;
-            // GeoEntityRenderer turns the model by 180 - bodyYaw; undo that to get model space, in pixels.
-            Vec3 modelOffset = rod.getPosition(partialTick).subtract(blazePosition).yRot((bodyYaw - 180f) * Mth.DEG_TO_RAD).scale(16);
+            rods.setPosX(0);
+            rods.setPosY(0);
+            rods.setPosZ(0);
+            // GeoEntityRenderer turns the model by 180 - bodyYaw and the rods bone by spin; undo both to get the bone's space, in pixels.
+            Vec3 modelOffset = rod.getPosition(partialTick).subtract(blazePosition).yRot((bodyYaw - 180f) * Mth.DEG_TO_RAD - spin).scale(16);
             bone.setPosX(bone.getPivotX() - (float) modelOffset.x);
             bone.setPosY((float) (modelOffset.y - ScorchedBlaze.ROD_DOCK_HEIGHT * 16));
             bone.setPosZ((float) modelOffset.z - bone.getPivotZ());
             bone.setRotX(0);
-            bone.setRotY(0);
+            bone.setRotY(-spin);
             bone.setRotZ(0);
-        }
-        if (anyFlying) {
-            GeoBone rods = this.getAnimationProcessor().getBone("rods");
-            rods.setRotX(0);
-            rods.setRotY(0);
-            rods.setRotZ(0);
-            rods.setPosX(0);
-            rods.setPosY(0);
-            rods.setPosZ(0);
         }
     }
 }
