@@ -15,6 +15,7 @@ public class PayloadHandler {
         final PayloadRegistrar payloadRegistrar = event.registrar(CqsArmory.MODID).versioned("1.0.0").optional();
         payloadRegistrar.playToServer(StartSuckingPacket.TYPE, StartSuckingPacket.STREAM_CODEC, StartSuckingPacket::handle);
         payloadRegistrar.playToClient(SyncRagePacket.TYPE, SyncRagePacket.STREAM_CODEC, SyncRagePacket::handle);
+        payloadRegistrar.playToClient(SyncShieldDamagePacket.TYPE, SyncShieldDamagePacket.STREAM_CODEC, SyncShieldDamagePacket::handle);
         payloadRegistrar.playToClient(SyncMomentumPacket.TYPE, SyncMomentumPacket.STREAM_CODEC, SyncMomentumPacket::handle);
         payloadRegistrar.playToClient(SyncManaSpentPacket.TYPE, SyncManaSpentPacket.STREAM_CODEC, SyncManaSpentPacket::handle);
         payloadRegistrar.playToClient(SyncQuiverArrowsPacket.TYPE, SyncQuiverArrowsPacket.STREAM_CODEC, SyncQuiverArrowsPacket::handle);

@@ -478,12 +478,14 @@ public class ServerEvents {
         if (ServerConfigs.DISABLE_SHIELD_CHANGES.get()) return;
 
         LivingEntity livingEntity = event.getEntity();
+        if (livingEntity.level().isClientSide) return;
+
         Item item = livingEntity.getUseItem().getItem();
 
         if (item instanceof ShieldItem && livingEntity instanceof Player player) {
             if (AbilityData.get(player).currentShieldDamage > 0 && !AbilityData.get(player).cancelNextShieldDropCooldown)
                 CQtils.disableShield(player, 20, false);
-            AbilityData.get(player).currentShieldDamage = 0;
+            setShieldDamage(player, 0);
             AbilityData.get(player).cancelNextShieldDropCooldown = false;
         }
 
@@ -504,12 +506,12 @@ public class ServerEvents {
                 MagicManager.spawnParticles(livingEntity.level(), new SparkParticleOptions(1, 0.8f, 0.4f), livingEntity.getX(), livingEntity.getY() + 1, livingEntity.getZ(), 10, Utils.random.nextFloat(), Utils.random.nextFloat(), Utils.random.nextFloat(), 0.1f, false);
             }
             if (item instanceof ShieldItem shield && livingEntity instanceof Player player) {
-                AbilityData.get(livingEntity).currentShieldDamage += damage;
-
-                if (AbilityData.get(livingEntity).currentShieldDamage >= livingEntity.getAttribute(AttributeRegistry.BLOCK_STRENGTH).getValue()) {
+                float shieldDamage = AbilityData.get(player).currentShieldDamage + damage;
+                if (shieldDamage >= player.getAttributeValue(AttributeRegistry.BLOCK_STRENGTH)) {
                     CQtils.disableShield(player, 100, true);
-                    AbilityData.get(livingEntity).currentShieldDamage = 0;
+                    shieldDamage = 0;
                 }
+                setShieldDamage(player, shieldDamage);
             }
             if (livingEntity instanceof Player player) {
                 for (ItemStack stack : CQtils.getPlayerCurioStacks(player, "coating")) {
@@ -520,6 +522,11 @@ public class ServerEvents {
             }
         }
 
+    }
+
+    private static void setShieldDamage(Player player, float shieldDamage) {
+        AbilityData.get(player).currentShieldDamage = shieldDamage;
+        PacketDistributor.sendToPlayer((ServerPlayer) player, new SyncShieldDamagePacket(shieldDamage));
     }
 
     @SubscribeEvent
