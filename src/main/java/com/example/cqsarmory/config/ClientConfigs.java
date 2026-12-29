@@ -30,6 +30,14 @@ public class ClientConfigs {
     public static final ModConfigSpec.ConfigValue<Integer> MAGE_AOE_TEXT_Y_OFFSET;
     public static final ModConfigSpec.ConfigValue<Boolean> MAGE_AOE_BAR_TEXT_VISIBLE;
 
+    public static final ModConfigSpec.ConfigValue<HudOverlay.Anchor> BLOCK_STRENGTH_BAR_ANCHOR;
+    public static final ModConfigSpec.ConfigValue<HudOverlay.Display> BLOCK_STRENGTH_BAR_DISPLAY;
+    public static final ModConfigSpec.ConfigValue<Integer> BLOCK_STRENGTH_BAR_Y_OFFSET;
+    public static final ModConfigSpec.ConfigValue<Integer> BLOCK_STRENGTH_BAR_X_OFFSET;
+    public static final ModConfigSpec.ConfigValue<Integer> BLOCK_STRENGTH_TEXT_X_OFFSET;
+    public static final ModConfigSpec.ConfigValue<Integer> BLOCK_STRENGTH_TEXT_Y_OFFSET;
+    public static final ModConfigSpec.ConfigValue<Boolean> BLOCK_STRENGTH_BAR_TEXT_VISIBLE;
+
     public static final ModConfigSpec.ConfigValue<HudOverlay.Anchor> QUIVER_ARROWS_ANCHOR;
     public static final ModConfigSpec.ConfigValue<HudOverlay.Display> QUIVER_ARROWS_DISPLAY;
     public static final ModConfigSpec.ConfigValue<Integer> QUIVER_ARROWS_X_OFFSET;
@@ -109,6 +117,18 @@ public class ClientConfigs {
         MAGE_AOE_BAR_ANCHOR = BUILDER.defineEnum("mageAOEBarAnchor", HudOverlay.Anchor.Center);
         MAGE_AOE_TEXT_X_OFFSET = BUILDER.define("mageAOETextXOffset", 0);
         MAGE_AOE_TEXT_Y_OFFSET = BUILDER.define("mageAOETextYOffset", 0);
+        BUILDER.pop();
+
+        BUILDER.push("BlockStrengthBar");
+        BUILDER.comment("By default (Contextual), the block strength bar only appears when you are using a shield.");
+        BLOCK_STRENGTH_BAR_DISPLAY = BUILDER.defineEnum("blockStrengthBarDisplay", HudOverlay.Display.Contextual);
+        BUILDER.comment("Used to adjust block strength bar's position (11 is one full hunger bar up).");
+        BLOCK_STRENGTH_BAR_X_OFFSET = BUILDER.define("blockStrengthBarXOffset", 0);
+        BLOCK_STRENGTH_BAR_Y_OFFSET = BUILDER.define("blockStrengthBarYOffset", 0);
+        BLOCK_STRENGTH_BAR_TEXT_VISIBLE = BUILDER.define("blockStrengthBarTextVisible", true);
+        BLOCK_STRENGTH_BAR_ANCHOR = BUILDER.defineEnum("blockStrengthBarAnchor", HudOverlay.Anchor.Center);
+        BLOCK_STRENGTH_TEXT_X_OFFSET = BUILDER.define("blockStrengthTextXOffset", 0);
+        BLOCK_STRENGTH_TEXT_Y_OFFSET = BUILDER.define("blockStrengthTextYOffset", 0);
         BUILDER.pop();
 
         BUILDER.push("QuiverArrows");

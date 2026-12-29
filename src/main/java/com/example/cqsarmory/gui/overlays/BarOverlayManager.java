@@ -18,6 +18,7 @@ public class BarOverlayManager implements LayeredDraw.Layer {
     private static final List<HudOverlay> OVERLAYS = List.of(
             new MomentumBarOverlay(),
             new RageBarOverlay(),
+            new BlockStrengthBarOverlay(),
             new MomentumSpeedOverlay(),
             new MomentumDamageOverlay(),
             new QuiverArrowOverlay(),
