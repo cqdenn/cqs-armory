@@ -1,7 +1,7 @@
 package com.example.cqsarmory.data.entity.living;
 
 import com.example.cqsarmory.CqsArmory;
-import com.example.cqsarmory.data.entity.goals.SkillcastingWarriorGoal;
+import com.example.cqsarmory.data.entity.goals.DwarfMeleeAttackGoal;
 import com.example.cqsarmory.items.MagicStaffItem;
 import com.example.cqsarmory.items.weapons.GreataxeItem;
 import com.example.cqsarmory.registry.CQSpellRegistry;
@@ -15,6 +15,7 @@ import io.redspace.ironsspellbooks.entity.mobs.goals.PatrolNearLocationGoal;
 import io.redspace.ironsspellbooks.entity.mobs.goals.WizardAttackGoal;
 import io.redspace.ironsspellbooks.entity.mobs.goals.WizardRecoverGoal;
 import io.redspace.ironsspellbooks.item.weapons.StaffItem;
+import io.redspace.skillcasting.animation.IAnimatedAttacker;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -34,13 +35,18 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-public class Dwarf extends NeutralWizard {
+public class Dwarf extends NeutralWizard implements IAnimatedAttacker {
 
     public static final ResourceLocation modelResource = ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "geo/dwarf.geo.json");
     private final WizardAttackGoal bowGoal = new WizardAttackGoal(this, 1.1f, 20, 60)
@@ -52,16 +58,7 @@ public class Dwarf extends NeutralWizard {
             )
             .setSpellQuality(0.5f, 0.5f)
             .setDrinksPotions();
-    private final WizardAttackGoal meleeGoal = new SkillcastingWarriorGoal(this, 1.1f, 15, 30)
-            .setSpells(
-                    List.of(CQSpellRegistry.SPIN_SPELL.get(), CQSpellRegistry.STUN_SPELL.get(), CQSpellRegistry.EXECUTE_SPELL.get()),
-                    List.of(CQSpellRegistry.RIPOSTE_SPELL.get()),
-                    List.of(CQSpellRegistry.SKEWER_SPELL.get()),
-                    List.of()
-            )
-            .setAllowFleeing(false)
-            .setSpellQuality(0.5f, 0.5f)
-            .setDrinksPotions();
+    private final WizardAttackGoal meleeGoal = new DwarfMeleeAttackGoal(this);
     private final WizardAttackGoal magicGoal = new WizardAttackGoal(this, 1.1f, 20, 60)
             .setSpells(
                     List.of(SpellRegistry.FIREBOLT_SPELL.get(), SpellRegistry.BALL_LIGHTNING_SPELL.get(), SpellRegistry.ICICLE_SPELL.get()),
@@ -76,7 +73,6 @@ public class Dwarf extends NeutralWizard {
     private final Item archerHelmet = Items.CHAINMAIL_HELMET;
     private final Item mageHelmet = io.redspace.ironsspellbooks.registries.ItemRegistry.NETHERITE_MAGE_HELMET.get();
 
-    private final Item meleeHandItem = Items.IRON_PICKAXE;
     private final Item archerHandItem = Items.BOW;
     private final Item mageHandItem = io.redspace.ironsspellbooks.registries.ItemRegistry.GRAYBEARD_STAFF.get();
 
@@ -155,7 +151,7 @@ public class Dwarf extends NeutralWizard {
             if (itemstack.getItem() instanceof BowItem) {
                 this.goalSelector.addGoal(4, this.bowGoal);
             } else if (itemstack.getItem() instanceof SwordItem || itemstack.getItem() instanceof GreataxeItem || itemstack.getItem() instanceof PickaxeItem) {
-                this.goalSelector.addGoal(4, this.meleeGoal);
+                this.goalSelector.addGoal(2, this.meleeGoal);
             } else if (itemstack.getItem() instanceof StaffItem || itemstack.getItem() instanceof MagicStaffItem) {
                 this.goalSelector.addGoal(4, this.magicGoal);
             }
@@ -177,7 +173,7 @@ public class Dwarf extends NeutralWizard {
 
     public static AttributeSupplier.Builder prepareAttributes() {
         return LivingEntity.createLivingAttributes()
-                .add(Attributes.ATTACK_DAMAGE, 14.0)//+4 from iron pic
+                .add(Attributes.ATTACK_DAMAGE, 1.0)
                 .add(BowAttributes.ARROW_DAMAGE, 6.0)//+8 from vanilla bow
                 .add(Attributes.ATTACK_KNOCKBACK, 0.5)
                 .add(Attributes.MAX_HEALTH, 50.0)
@@ -200,7 +196,7 @@ public class Dwarf extends NeutralWizard {
         if (this.type != null) {
             switch (this.type) {
                 case MELEE -> {
-                    this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(meleeHandItem));
+                    this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(DwarfMeleeAttackGoal.randomWeapon()));
                     this.setItemSlot(EquipmentSlot.HEAD, new ItemStack(meleeHelmet));
                 }
                 case ARCHER -> {
@@ -215,7 +211,7 @@ public class Dwarf extends NeutralWizard {
         } else {
             switch (pRandom.nextIntBetweenInclusive(0, 2)) {
                 case 0 -> {
-                    this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(meleeHandItem));
+                    this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(DwarfMeleeAttackGoal.randomWeapon()));
                     this.setItemSlot(EquipmentSlot.HEAD, new ItemStack(meleeHelmet));
                 }
                 case 1 -> {
@@ -249,5 +245,34 @@ public class Dwarf extends NeutralWizard {
         if (!this.level().isClientSide) {
             this.reassessWeaponGoal();
         }
+    }
+
+    @Nullable
+    private RawAnimation animationToPlay;
+    private final AnimationController<Dwarf> meleeController = new AnimationController<>(this, "melee_animations", 0, this::meleePredicate);
+
+    @Override
+    public void playAnimation(String animationId) {
+        this.animationToPlay = RawAnimation.begin().thenPlay(animationId);
+    }
+
+    private PlayState meleePredicate(AnimationState<Dwarf> state) {
+        if (this.animationToPlay != null) {
+            state.getController().forceAnimationReset();
+            state.getController().setAnimation(this.animationToPlay);
+            this.animationToPlay = null;
+        }
+        return PlayState.CONTINUE;
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(this.meleeController);
+        super.registerControllers(controllers);
+    }
+
+    @Override
+    public boolean isAnimating() {
+        return this.meleeController.getAnimationState() != AnimationController.State.STOPPED || super.isAnimating();
     }
 }

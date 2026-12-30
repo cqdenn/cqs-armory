@@ -22,7 +22,8 @@ public class DwarfModel extends AbstractSpellCastingMobModel {
     @Override
     public ResourceLocation[] getAnimationResourceFallbacks(AbstractSpellCastingMob animatable) {
         return new ResourceLocation[]{
-                ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "animations/ability_animations.json")
+                ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "animations/ability_animations.json"),
+                ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "animations/dwarf.animation.json")
         };
     }
 }
