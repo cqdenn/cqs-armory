@@ -61,6 +61,7 @@
   "entity.cqs_armory.loglin": "Loglin",
   "entity.cqs_armory.scorched_blaze": "Scorched Blaze",
   "entity.cqs_armory.scorched_blaze_rod": "Scorched Blaze Rod",
+  "entity.cqs_armory.scorched_blaze_fire_trail": "Scorched Blaze Fire Trail",
   "entity.cqs_armory.scorched_blaze.boss_bar": "Scorched Blaze - %s%% Damage Reduction",
 
   "ui.cqs_armory.weapon_damage": "%s%% Weapon Damage",

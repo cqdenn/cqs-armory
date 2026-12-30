@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.fluids.FluidType;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
@@ -31,8 +32,10 @@ public class ScorchedBlazeRod extends LivingEntity implements GeoEntity, Traceab
     private static final EntityDataAccessor<Integer> DATA_OWNER_ID = SynchedEntityData.defineId(ScorchedBlazeRod.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_INDEX = SynchedEntityData.defineId(ScorchedBlazeRod.class, EntityDataSerializers.INT);
     private static final double SPEED = 0.4;
+    private static final float DAMAGE_SHARED_WITH_BLAZE = 0.5f;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private float lastHealthLost;
 
     public ScorchedBlazeRod(EntityType<? extends ScorchedBlazeRod> entityType, Level level) {
         super(entityType, level);
@@ -121,10 +124,20 @@ public class ScorchedBlazeRod extends LivingEntity implements GeoEntity, Traceab
 
     @Override
     public void setHealth(float health) {
+        float healthBefore = this.getHealth();
         super.setHealth(health);
+        this.lastHealthLost = healthBefore - this.getHealth();
         ScorchedBlaze blaze = this.getOwner();
         if (blaze != null && !this.level().isClientSide) {
             blaze.setRodHealth(this.getIndex(), this.getHealth());
+        }
+    }
+
+    @Override
+    public void onDamageTaken(DamageContainer damage) {
+        ScorchedBlaze blaze = this.getOwner();
+        if (blaze != null) {
+            blaze.takeRodDamage(damage.getSource(), this.lastHealthLost * DAMAGE_SHARED_WITH_BLAZE);
         }
     }
 

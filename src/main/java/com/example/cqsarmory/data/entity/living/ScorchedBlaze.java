@@ -52,7 +52,7 @@ import java.util.stream.IntStream;
 
 public class ScorchedBlaze extends Blaze implements GeoEntity {
     public static final int ROD_COUNT = 4;
-    public static final float ROD_MAX_HEALTH = 200f;
+    public static final float ROD_MAX_HEALTH = 400f;
     public static final double RING_RADIUS = 8.0;
     public static final int ROD_FLIGHT_TICKS = 30;
     public static final int NORMAL_STRETCH_TICKS = 150;
@@ -73,6 +73,7 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
     private static final int GROUND_SEARCH_UP = 2;
     private static final int GROUND_SEARCH_DOWN = 8;
     private static final EntityDataAccessor<Integer> DATA_SPECIAL = SynchedEntityData.defineId(ScorchedBlaze.class, EntityDataSerializers.INT);
+    private static final Set<ScorchedBlazeSpecialType> NEVER_PICKED = EnumSet.of(ScorchedBlazeSpecialType.FIRE_WALL, ScorchedBlazeSpecialType.FIRE_FOUNTAIN);
     private static final byte ALL_RODS = (1 << ROD_COUNT) - 1;
     private static final double ROD_DOCK_HEIGHT = 1.0;
     private static final float DAMAGE_REDUCTION_PER_ROD = 0.15f;
@@ -95,6 +96,8 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
     private final ServerBossEvent bossEvent;
     @Nullable
     private ScorchedBlazeSpecial activeSpecial;
+    @Nullable
+    private ScorchedBlazeAttack activeAttack;
     private int normalTicksLeft = NORMAL_STRETCH_TICKS;
 
     public ScorchedBlaze(EntityType<? extends Blaze> entityType, Level level) {
@@ -232,12 +235,28 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
         return this.activeSpecial;
     }
 
+    public void startAttack(ScorchedBlazeAttack attack) {
+        this.activeAttack = attack;
+    }
+
+    @Nullable
+    public ScorchedBlazeAttack activeAttack() {
+        return this.activeAttack;
+    }
+
     public boolean rodsOut() {
         return this.activeSpecial != null;
     }
 
     public List<ScorchedBlazeSpecialType> castableSpecials() {
-        return Arrays.stream(ScorchedBlazeSpecialType.values()).filter(type -> type != ScorchedBlazeSpecialType.FIRE_FOUNTAIN && type.minRods <= this.liveRodCount()).toList();
+        int rods = this.liveRodCount();
+        return Arrays.stream(ScorchedBlazeSpecialType.values())
+                .filter(type -> !NEVER_PICKED.contains(type) && type.minRods <= rods && rods <= type.maxRods)
+                .toList();
+    }
+
+    private boolean isSpecialDue() {
+        return this.activeSpecial == null && this.getTarget() != null && this.normalTicksLeft <= 0 && !this.castableSpecials().isEmpty();
     }
 
     public Vec3 specialCenter() {
@@ -329,6 +348,16 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
         }
     }
 
+    void takeRodDamage(DamageSource source, float amount) {
+        if (source.getEntity() instanceof Player player) {
+            this.setLastHurtByPlayer(player);
+        }
+        this.setHealth(this.getHealth() - amount);
+        if (this.isDeadOrDying()) {
+            this.die(source);
+        }
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (source.getEntity() == this) {
@@ -347,8 +376,18 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
     }
 
     @Override
+    public float maxUpStep() {
+        return this.activeAttack instanceof ScorchedBlazeDash ? 1 : super.maxUpStep();
+    }
+
+    @Override
     protected void customServerAiStep() {
+        Vec3 movement = this.getDeltaMovement();
         super.customServerAiStep();
+        if (this.activeAttack instanceof ScorchedBlazeMove) {
+            // Blazes rise toward a target above them.
+            this.setDeltaMovement(movement);
+        }
         this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
         if (this.activeSpecial == null && this.getTarget() != null && this.normalTicksLeft > 0) {
             this.normalTicksLeft--;
@@ -443,10 +482,7 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
 
         @Override
         public boolean canUse() {
-            return ScorchedBlaze.this.activeSpecial == null
-                    && ScorchedBlaze.this.getTarget() != null
-                    && ScorchedBlaze.this.normalTicksLeft <= 0
-                    && !ScorchedBlaze.this.castableSpecials().isEmpty();
+            return ScorchedBlaze.this.isSpecialDue() && ScorchedBlaze.this.activeAttack == null;
         }
 
         @Override
@@ -490,12 +526,13 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
         private static final float FIREBALL_DAMAGE = 8f;
         private static final float FIREBALL_SPEED = 0.8f;
 
+        private static final int TICKS_BEFORE_FIRST_MOVE = 60;
+        private static final int MOVE_COOLDOWN = 150;
+
+        private int moveCooldown;
         private int biteCooldown;
         private int spinCooldown;
         private int burstCooldown;
-        @Nullable
-        private Attack attack;
-        private int attackTicks;
 
         ScorchedBlazeAttackGoal() {
             this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -505,6 +542,11 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
         public boolean canUse() {
             LivingEntity target = ScorchedBlaze.this.getTarget();
             return target != null && target.isAlive() && !ScorchedBlaze.this.rodsOut();
+        }
+
+        @Override
+        public void start() {
+            this.moveCooldown = TICKS_BEFORE_FIRST_MOVE;
         }
 
         @Override
@@ -519,54 +561,79 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
             if (target == null) {
                 return;
             }
-            blaze.getLookControl().setLookAt(target, 10f, 10f);
-            double distance = blaze.distanceTo(target);
-            if (distance > MOVE_CLOSER_THAN) {
-                blaze.getMoveControl().setWantedPosition(target.getX(), target.getY(), target.getZ(), 1.0);
-            }
+            this.moveCooldown = Math.max(0, this.moveCooldown - 1);
             this.biteCooldown = Math.max(0, this.biteCooldown - 1);
             this.spinCooldown = Math.max(0, this.spinCooldown - 1);
             this.burstCooldown = Math.max(0, this.burstCooldown - 1);
 
-            if (this.attack == null) {
-                this.startAttack(target, distance);
-            } else {
-                this.attackTicks++;
-                if (this.attack.hitTicks.contains(this.attackTicks)) {
-                    this.hit(target, distance);
+            if (blaze.activeAttack == null) {
+                this.approach(target);
+                if (!blaze.isSpecialDue()) {
+                    this.pickAttack(target);
                 }
-                if (this.attackTicks >= this.attack.lastTick) {
-                    this.attack = null;
-                }
+            } else if (blaze.activeAttack.tick(target)) {
+                blaze.activeAttack = null;
             }
         }
 
         @Override
         public void stop() {
-            this.attack = null;
+            ScorchedBlaze.this.activeAttack = null;
         }
 
-        private void startAttack(LivingEntity target, double distance) {
-            if (distance <= SPIN_REACH && this.spinCooldown == 0) {
-                this.attack = Attack.SPIN;
+        private void approach(LivingEntity target) {
+            ScorchedBlaze blaze = ScorchedBlaze.this;
+            blaze.getLookControl().setLookAt(target, 10f, 10f);
+            if (blaze.distanceTo(target) > MOVE_CLOSER_THAN) {
+                blaze.getMoveControl().setWantedPosition(target.getX(), target.getY(), target.getZ(), 1.0);
+            }
+        }
+
+        private void pickAttack(LivingEntity target) {
+            double distance = ScorchedBlaze.this.distanceTo(target);
+            if (this.moveCooldown == 0) {
+                ScorchedBlaze.this.startAttack(Utils.random.nextBoolean() ? new ScorchedBlazeDash(ScorchedBlaze.this) : new ScorchedBlazeBounce(ScorchedBlaze.this));
+                this.moveCooldown = MOVE_COOLDOWN;
+            } else if (distance <= SPIN_REACH && this.spinCooldown == 0) {
+                this.startTimedAttack(Attack.SPIN);
                 this.spinCooldown = SPIN_COOLDOWN;
             } else if (distance <= BITE_REACH && this.biteCooldown == 0) {
-                this.attack = Attack.BITE;
+                this.startTimedAttack(Attack.BITE);
                 this.biteCooldown = BITE_COOLDOWN;
             } else if (this.burstCooldown == 0 && ScorchedBlaze.this.hasLineOfSight(target)) {
-                this.attack = Attack.BURST;
+                this.startTimedAttack(Attack.BURST);
                 this.burstCooldown = BURST_COOLDOWN;
-            } else {
-                return;
             }
-            this.attackTicks = 0;
-            ScorchedBlaze.this.triggerAnim("attack", this.attack.animation);
         }
 
-        private void hit(LivingEntity target, double distance) {
-            switch (this.attack) {
+        private void startTimedAttack(Attack attack) {
+            ScorchedBlaze.this.triggerAnim("attack", attack.animation);
+            ScorchedBlaze.this.startAttack(new TimedAttack(attack));
+        }
+
+        private class TimedAttack implements ScorchedBlazeAttack {
+            private final Attack attack;
+            private int ticks;
+
+            TimedAttack(Attack attack) {
+                this.attack = attack;
+            }
+
+            @Override
+            public boolean tick(LivingEntity target) {
+                approach(target);
+                this.ticks++;
+                if (this.attack.hitTicks.contains(this.ticks)) {
+                    hit(this.attack, target);
+                }
+                return this.ticks >= this.attack.lastTick;
+            }
+        }
+
+        private void hit(Attack attack, LivingEntity target) {
+            switch (attack) {
                 case BITE -> {
-                    if (distance <= BITE_REACH) {
+                    if (ScorchedBlaze.this.distanceTo(target) <= BITE_REACH) {
                         ScorchedBlaze.this.doHurtTarget(target);
                     }
                 }

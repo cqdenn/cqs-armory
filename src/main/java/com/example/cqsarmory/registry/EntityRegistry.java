@@ -6,6 +6,7 @@ import com.example.cqsarmory.data.entity.living.Dwarf;
 import com.example.cqsarmory.data.entity.living.Loglin;
 import com.example.cqsarmory.data.entity.living.PhantomPhantom;
 import com.example.cqsarmory.data.entity.living.ScorchedBlaze;
+import com.example.cqsarmory.data.entity.living.ScorchedBlazeFireTrail;
 import com.example.cqsarmory.data.entity.living.ScorchedBlazeRod;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -264,4 +265,13 @@ public class EntityRegistry {
                     .clientTrackingRange(64)
                     .updateInterval(1)
                     .build(ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "scorched_blaze_rod").toString()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<ScorchedBlazeFireTrail>> SCORCHED_BLAZE_FIRE_TRAIL =
+            ENTITIES.register("scorched_blaze_fire_trail", () -> EntityType.Builder.<ScorchedBlazeFireTrail>of(ScorchedBlazeFireTrail::new, MobCategory.MISC)
+                    .sized(2f, 1.2f)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(64)
+                    .build(ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "scorched_blaze_fire_trail").toString()));
 }

@@ -134,6 +134,7 @@ public class ClientSetup {
         event.registerEntityRenderer(EntityRegistry.LOGLIN.get(), LoglinRenderer::new);
         event.registerEntityRenderer(EntityRegistry.SCORCHED_BLAZE.get(), ScorchedBlazeRenderer::new);
         event.registerEntityRenderer(EntityRegistry.SCORCHED_BLAZE_ROD.get(), ScorchedBlazeRodRenderer::new);
+        event.registerEntityRenderer(EntityRegistry.SCORCHED_BLAZE_FIRE_TRAIL.get(), NoopRenderer::new);
     }
 
     @SubscribeEvent
