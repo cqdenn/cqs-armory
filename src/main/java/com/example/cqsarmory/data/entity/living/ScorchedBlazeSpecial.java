@@ -10,7 +10,7 @@ public abstract class ScorchedBlazeSpecial {
     public void tickAttack(int attackTicks) {
     }
 
-    public void onRodDestroyed(ScorchedBlazeRod rod) {
+    public void onRodDestroyed() {
     }
 
     public void stop() {

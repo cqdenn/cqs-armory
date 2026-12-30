@@ -22,7 +22,7 @@ public class BulletHellSpecial extends ScorchedBlazeSpecial {
         LivingEntity target = this.blaze.getTarget();
         boolean atTarget = target != null && (attackTicks / VOLLEY_INTERVAL) % 2 == 1;
         Vec3 center = this.blaze.specialCenter();
-        for (ScorchedBlazeRod rod : this.blaze.liveRods()) {
+        for (ScorchedBlazeRod rod : this.blaze.rodEntities()) {
             Vec3 start = rod.getBoundingBox().getCenter();
             Vec3 aim = atTarget ? target.getEyePosition() : new Vec3(center.x, start.y, center.z);
             SmallMagicFireball fireball = new SmallMagicFireball(level, this.blaze);

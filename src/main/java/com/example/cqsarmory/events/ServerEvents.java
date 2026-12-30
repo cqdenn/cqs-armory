@@ -13,6 +13,7 @@ import com.example.cqsarmory.data.entity.living.Dwarf;
 import com.example.cqsarmory.data.entity.living.Loglin;
 import com.example.cqsarmory.data.entity.living.PhantomPhantom;
 import com.example.cqsarmory.data.entity.living.ScorchedBlaze;
+import com.example.cqsarmory.data.entity.living.ScorchedBlazeRod;
 import com.example.cqsarmory.items.curios.OnBlockCoating;
 import com.example.cqsarmory.items.curios.OnHitBooster;
 import com.example.cqsarmory.items.curios.OnHitCoating;
@@ -1028,7 +1029,7 @@ public class ServerEvents {
     public static void backstabDamage(LivingIncomingDamageEvent event) {
         LivingEntity target = event.getEntity();
         Entity entity = event.getSource().getEntity();
-        if (entity instanceof Player attacker && event.getSource().is(Tags.DamageTypes.CAUSES_RAGE_GAIN)) {
+        if (entity instanceof Player attacker && event.getSource().is(Tags.DamageTypes.CAUSES_RAGE_GAIN) && !(target instanceof ScorchedBlazeRod)) {
             float multiplier = (float) attacker.getAttributeValue(AttributeRegistry.BACKSTAB_DAMAGE);
             Vec3 forward = target.getLookAngle();
             Vec3 toAttacker = attacker.position().subtract(target.position()).normalize();
@@ -1402,6 +1403,7 @@ public class ServerEvents {
         event.put(EntityRegistry.PHANTOM_PHANTOM.get(), PhantomPhantom.prepareAttributes().build());
         event.put(EntityRegistry.LOGLIN.get(), Loglin.createAttributes().build());
         event.put(EntityRegistry.SCORCHED_BLAZE.get(), ScorchedBlaze.prepareAttributes().build());
+        event.put(EntityRegistry.SCORCHED_BLAZE_ROD.get(), ScorchedBlazeRod.prepareAttributes().build());
     }
 
     @SubscribeEvent

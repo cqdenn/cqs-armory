@@ -23,7 +23,7 @@ public class FirePoolsSpecial extends ScorchedBlazeSpecial {
         }
         LivingEntity target = this.blaze.getTarget();
         Vec3 aim = target != null ? target.position() : this.blaze.specialCenter();
-        for (ScorchedBlazeRod rod : this.blaze.liveRods()) {
+        for (ScorchedBlazeRod rod : this.blaze.rodEntities()) {
             Vec3 landing = aim.add((Utils.random.nextDouble() * 2 - 1) * SCATTER, 0, (Utils.random.nextDouble() * 2 - 1) * SCATTER);
             Vec3 start = rod.getBoundingBox().getCenter();
             Vec3 offset = landing.subtract(start);

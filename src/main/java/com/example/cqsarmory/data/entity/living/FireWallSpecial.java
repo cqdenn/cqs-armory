@@ -26,12 +26,12 @@ public class FireWallSpecial extends ScorchedBlazeSpecial {
     @Override
     public void tickAttack(int attackTicks) {
         Level level = this.blaze.level();
-        List<ScorchedBlazeRod> rods = this.blaze.specialRods();
+        List<Integer> rods = this.blaze.specialRods();
         int walls = rods.size() == 2 ? 1 : rods.size();
         for (int i = 0; i < walls; i++) {
-            ScorchedBlazeRod from = rods.get(i);
-            ScorchedBlazeRod to = rods.get((i + 1) % rods.size());
-            if (!this.blaze.isRodAlive(from.index) || !this.blaze.isRodAlive(to.index)) {
+            int from = rods.get(i);
+            int to = rods.get((i + 1) % rods.size());
+            if (!this.blaze.isRodAlive(from) || !this.blaze.isRodAlive(to)) {
                 continue;
             }
             Vec3 start = this.blaze.ringPosition(from);

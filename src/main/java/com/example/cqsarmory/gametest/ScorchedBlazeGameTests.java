@@ -1,6 +1,7 @@
 package com.example.cqsarmory.gametest;
 
 import com.example.cqsarmory.CqsArmory;
+import com.example.cqsarmory.data.entity.ability.ThrownItemProjectile;
 import com.example.cqsarmory.data.entity.living.ScorchedBlaze;
 import com.example.cqsarmory.data.entity.living.ScorchedBlazeRod;
 import com.example.cqsarmory.data.entity.living.ScorchedBlazeSpecialType;
@@ -54,6 +55,10 @@ public class ScorchedBlazeGameTests {
         return helper.spawnWithNoFreeWill(EntityRegistry.SCORCHED_BLAZE.get(), 10, 2, 10);
     }
 
+    private static ScorchedBlazeRod rodEntity(ScorchedBlaze blaze, int index) {
+        return blaze.rodEntities().stream().filter(rod -> rod.getIndex() == index).findFirst().orElseThrow();
+    }
+
     private static int chargedFireballCount(GameTestHelper helper, ScorchedBlaze blaze) {
         return helper.getLevel().getEntitiesOfClass(MagicFireball.class, blaze.getBoundingBox().inflate(16), fireball -> fireball.getOwner() == blaze).size();
     }
@@ -67,8 +72,8 @@ public class ScorchedBlazeGameTests {
         ScorchedBlaze blaze = spawnBlaze(helper);
         blaze.hurt(blaze.damageSources().magic(), 100);
         assertHealth(helper, blaze, 970.5f, "health after a hit with four rods");
-        blaze.destroyRod(0);
-        blaze.destroyRod(1);
+        blaze.setRodHealth(0, 0);
+        blaze.setRodHealth(1, 0);
         blaze.invulnerableTime = 0;
         helper.assertValueEqual(blaze.damageReduction(), 0.3f, "damage reduction with two rods");
         blaze.hurt(blaze.damageSources().magic(), 100);
@@ -89,9 +94,7 @@ public class ScorchedBlazeGameTests {
         ScorchedBlaze blaze = spawnBlaze(helper);
         blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
         helper.runAfterDelay(40, () -> {
-            for (ScorchedBlazeRod rod : blaze.getParts()) {
-                blaze.destroyRod(rod.index);
-            }
+            blaze.rodEntities().forEach(ScorchedBlazeRod::kill);
             blaze.hurt(blaze.damageSources().magic(), 100);
             assertHealth(helper, blaze, 900f, "health after a hit during the special");
         });
@@ -107,8 +110,7 @@ public class ScorchedBlazeGameTests {
         ScorchedBlaze blaze = spawnBlaze(helper);
         blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
         helper.runAfterDelay(ScorchedBlazeSpecialType.FIRE_POOLS.durationTicks + 3, () -> {
-            ScorchedBlazeRod rod = blaze.getParts()[0];
-            helper.assertFalse(rod.isDocked(), "rod 0 already docked");
+            ScorchedBlazeRod rod = rodEntity(blaze, 0);
             rod.hurt(blaze.damageSources().magic(), 100);
             helper.assertValueEqual(blaze.getRodHealth(0), ScorchedBlaze.ROD_MAX_HEALTH, "returning rod health");
             assertHealth(helper, blaze, 970.5f, "blaze health");
@@ -116,37 +118,101 @@ public class ScorchedBlazeGameTests {
         });
     }
 
-    @GameTest(template = "boss_arena")
-    public static void dockedRodHitDamagesBlaze(GameTestHelper helper) {
+    @GameTest(template = "boss_arena", timeoutTicks = 300)
+    public static void killingReturningRodSparesBlaze(GameTestHelper helper) {
         ScorchedBlaze blaze = spawnBlaze(helper);
-        blaze.getParts()[0].hurt(blaze.damageSources().magic(), 100);
-        helper.assertValueEqual(blaze.getRodHealth(0), ScorchedBlaze.ROD_MAX_HEALTH, "docked rod health");
-        assertHealth(helper, blaze, 970.5f, "blaze health");
+        blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
+        helper.runAfterDelay(ScorchedBlazeSpecialType.FIRE_POOLS.durationTicks + 3, () -> {
+            rodEntity(blaze, 0).kill();
+            helper.assertFalse(blaze.isRodAlive(0), "killed rod is alive");
+            assertHealth(helper, blaze, 1000f, "blaze health");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "boss_arena", timeoutTicks = 300)
+    public static void blazeAndReturningRodSameTickHitOnce(GameTestHelper helper) {
+        ScorchedBlaze blaze = spawnBlaze(helper);
+        blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
+        helper.runAfterDelay(ScorchedBlazeSpecialType.FIRE_POOLS.durationTicks + 3, () -> {
+            blaze.hurt(blaze.damageSources().magic(), 100);
+            rodEntity(blaze, 0).hurt(blaze.damageSources().magic(), 100);
+            assertHealth(helper, blaze, 970.5f, "blaze health");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void onlyLiveRodsDeploy(GameTestHelper helper) {
+        ScorchedBlaze blaze = spawnBlaze(helper);
+        blaze.setRodHealth(0, 0);
+        helper.assertTrue(blaze.rodEntities().isEmpty(), "rods deployed outside a special");
+        blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
+        helper.assertValueEqual(blaze.rodEntities().stream().map(ScorchedBlazeRod::getIndex).sorted().toList(), List.of(1, 2, 3), "deployed rods");
         helper.succeed();
     }
 
     @GameTest(template = "boss_arena")
-    public static void blazeAndDockedRodSameTickHitOnce(GameTestHelper helper) {
+    public static void brokenRodVanishes(GameTestHelper helper) {
         ScorchedBlaze blaze = spawnBlaze(helper);
-        blaze.hurt(blaze.damageSources().magic(), 100);
-        blaze.getParts()[0].hurt(blaze.damageSources().magic(), 100);
-        assertHealth(helper, blaze, 970.5f, "blaze health");
-        helper.succeed();
+        blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
+        ScorchedBlazeRod rod = rodEntity(blaze, 0);
+        helper.runAfterDelay(40, () -> {
+            rod.hurt(blaze.damageSources().magic(), ScorchedBlaze.ROD_MAX_HEALTH);
+            helper.assertFalse(blaze.isRodAlive(0), "rod 0 is alive");
+            helper.assertValueEqual(blaze.liveRodCount(), 3, "live rods");
+        });
+        helper.runAfterDelay(42, () -> {
+            helper.assertTrue(rod.isRemoved(), "broken rod still in the level");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "boss_arena")
-    public static void destroyedRodHasNoHitbox(GameTestHelper helper) {
+    public static void rodsVanishWithBlaze(GameTestHelper helper) {
         ScorchedBlaze blaze = spawnBlaze(helper);
-        blaze.destroyRod(0);
-        helper.assertFalse(blaze.getParts()[0].isPickable(), "destroyed rod is pickable");
-        helper.assertFalse(blaze.getParts()[0].hurt(blaze.damageSources().magic(), 100), "destroyed rod took a hit");
-        helper.succeed();
+        blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
+        List<ScorchedBlazeRod> rods = blaze.rodEntities();
+        helper.runAfterDelay(40, blaze::discard);
+        helper.runAfterDelay(42, () -> {
+            helper.assertTrue(rods.stream().allMatch(ScorchedBlazeRod::isRemoved), "rods outlived the blaze");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "boss_arena", timeoutTicks = 300)
+    public static void returningRodsJoinNextSpecial(GameTestHelper helper) {
+        ScorchedBlaze blaze = spawnBlaze(helper);
+        blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
+        helper.runAfterDelay(ScorchedBlazeSpecialType.FIRE_POOLS.durationTicks + 3, () -> {
+            blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
+            helper.assertValueEqual(blaze.rodEntities().size(), ScorchedBlaze.ROD_COUNT, "deployed rods");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void nothingMovesRodOffItsSpot(GameTestHelper helper) {
+        ScorchedBlaze blaze = spawnBlaze(helper);
+        blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
+        ScorchedBlazeRod rod = rodEntity(blaze, 0);
+        Vec3[] planted = new Vec3[1];
+        helper.runAfterDelay(40, () -> {
+            planted[0] = rod.position();
+            rod.knockback(2, 1, 0);
+            rod.setDeltaMovement(1, 1, 1);
+            helper.assertFalse(rod.startRiding(helper.spawnWithNoFreeWill(EntityType.PIG, 10, 2, 13), true), "rod rides a pig");
+        });
+        helper.runAfterDelay(41, () -> {
+            helper.assertValueEqual(rod.position(), planted[0], "rod position");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "boss_arena")
     public static void rodsSurviveSaveAndLoad(GameTestHelper helper) {
         ScorchedBlaze blaze = spawnBlaze(helper);
-        blaze.destroyRod(2);
+        blaze.setRodHealth(2, 0);
         ScorchedBlaze copy = new ScorchedBlaze(EntityRegistry.SCORCHED_BLAZE.get(), helper.getLevel());
         copy.load(blaze.saveWithoutId(new CompoundTag()));
         helper.assertFalse(copy.isRodAlive(2), "destroyed rod alive after load");
@@ -159,7 +225,7 @@ public class ScorchedBlazeGameTests {
     public static void bossBarShowsReduction(GameTestHelper helper) {
         ScorchedBlaze blaze = spawnBlaze(helper);
         helper.assertValueEqual(blaze.bossBarTitle().getString(), "Scorched Blaze - 60% Damage Reduction", "boss bar title");
-        blaze.destroyRod(0);
+        blaze.setRodHealth(0, 0);
         helper.assertValueEqual(blaze.bossBarTitle().getString(), "Scorched Blaze - 45% Damage Reduction", "boss bar title");
         helper.succeed();
     }
@@ -169,31 +235,16 @@ public class ScorchedBlazeGameTests {
         ScorchedBlaze blaze = spawnBlaze(helper);
         helper.assertValueEqual(blaze.castableSpecials(), List.of(ScorchedBlazeSpecialType.FIRE_WALL, ScorchedBlazeSpecialType.FIRE_POOLS,
                 ScorchedBlazeSpecialType.CHARGED_FIREBALL, ScorchedBlazeSpecialType.BULLET_HELL), "specials with four rods");
-        blaze.destroyRod(0);
+        blaze.setRodHealth(0, 0);
         helper.assertTrue(blaze.castableSpecials().contains(ScorchedBlazeSpecialType.BULLET_HELL), "bullet hell not castable with three rods");
-        blaze.destroyRod(1);
+        blaze.setRodHealth(1, 0);
         helper.assertFalse(blaze.castableSpecials().contains(ScorchedBlazeSpecialType.BULLET_HELL), "bullet hell castable with two rods");
         helper.assertTrue(blaze.castableSpecials().contains(ScorchedBlazeSpecialType.FIRE_WALL), "fire wall not castable with two rods");
-        blaze.destroyRod(2);
+        blaze.setRodHealth(2, 0);
         helper.assertValueEqual(blaze.castableSpecials(), List.of(ScorchedBlazeSpecialType.FIRE_POOLS, ScorchedBlazeSpecialType.CHARGED_FIREBALL), "specials with one rod");
-        blaze.destroyRod(3);
+        blaze.setRodHealth(3, 0);
         helper.assertTrue(blaze.castableSpecials().isEmpty(), "specials castable with no rods");
         helper.succeed();
-    }
-
-    @GameTest(template = "boss_arena")
-    public static void dockedRodHitboxSpins(GameTestHelper helper) {
-        ScorchedBlaze blaze = spawnBlaze(helper);
-        ScorchedBlazeRod rod = blaze.getParts()[0];
-        Vec3[] before = new Vec3[1];
-        helper.runAfterDelay(5, () -> before[0] = rod.position().subtract(blaze.position()).multiply(1, 0, 1));
-        helper.runAfterDelay(25, () -> {
-            Vec3 after = rod.position().subtract(blaze.position()).multiply(1, 0, 1);
-            double distance = 1.125 * Math.sqrt(2);
-            helper.assertTrue(Math.abs(before[0].length() - distance) < 0.01 && Math.abs(after.length() - distance) < 0.01, "rod left its circle");
-            helper.assertTrue(Math.abs(before[0].dot(after)) < 0.05, "rod did not make a quarter turn, dot product " + before[0].dot(after));
-            helper.succeed();
-        });
     }
 
     @GameTest(template = "boss_arena", timeoutTicks = 400)
@@ -202,16 +253,15 @@ public class ScorchedBlazeGameTests {
         Vec3 center = blaze.position();
         blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
         helper.runAfterDelay(40, () -> {
-            for (ScorchedBlazeRod rod : blaze.getParts()) {
+            helper.assertValueEqual(blaze.rodEntities().size(), ScorchedBlaze.ROD_COUNT, "deployed rods");
+            for (ScorchedBlazeRod rod : blaze.rodEntities()) {
                 double distance = rod.position().subtract(center).horizontalDistance();
-                helper.assertTrue(Math.abs(distance - ScorchedBlaze.RING_RADIUS) < 0.5, "rod " + rod.index + " is " + distance + " blocks from the center");
+                helper.assertTrue(Math.abs(distance - ScorchedBlaze.RING_RADIUS) < 0.5, "rod " + rod.getIndex() + " is " + distance + " blocks from the center");
             }
         });
         helper.runAfterDelay(ScorchedBlazeSpecialType.FIRE_POOLS.durationTicks + 40, () -> {
             helper.assertTrue(blaze.activeSpecial() == null, "special still active");
-            for (ScorchedBlazeRod rod : blaze.getParts()) {
-                helper.assertTrue(rod.distanceTo(blaze) < 2, "rod " + rod.index + " did not dock");
-            }
+            helper.assertTrue(blaze.rodEntities().isEmpty(), "rods did not dock");
             helper.succeed();
         });
     }
@@ -221,7 +271,7 @@ public class ScorchedBlazeGameTests {
         ScorchedBlaze blaze = spawnBlaze(helper);
         blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
         helper.runAfterDelay(40, () -> {
-            blaze.getParts()[0].hurt(blaze.damageSources().magic(), 100);
+            rodEntity(blaze, 0).hurt(blaze.damageSources().magic(), 100);
             helper.assertValueEqual(blaze.getRodHealth(0), ScorchedBlaze.ROD_MAX_HEALTH - 100, "rod health");
             helper.assertValueEqual(blaze.getHealth(), 1000f, "blaze health after a rod hit");
             blaze.hurt(blaze.damageSources().magic(), 100);
@@ -231,18 +281,73 @@ public class ScorchedBlazeGameTests {
     }
 
     @GameTest(template = "boss_arena")
+    public static void rodDoesNotHeal(GameTestHelper helper) {
+        ScorchedBlaze blaze = spawnBlaze(helper);
+        blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
+        ScorchedBlazeRod rod = rodEntity(blaze, 0);
+        rod.hurt(blaze.damageSources().magic(), 50);
+        rod.heal(50);
+        helper.assertValueEqual(blaze.getRodHealth(0), ScorchedBlaze.ROD_MAX_HEALTH - 50, "rod health");
+        helper.succeed();
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void rodsVanishWhenBlazeTeleports(GameTestHelper helper) {
+        ScorchedBlaze blaze = spawnBlaze(helper);
+        blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
+        List<ScorchedBlazeRod> rods = blaze.rodEntities();
+        helper.runAfterDelay(40, () -> blaze.teleportTo(blaze.getX(), blaze.getY() + 60, blaze.getZ()));
+        helper.runAfterDelay(43, () -> {
+            helper.assertTrue(rods.stream().allMatch(ScorchedBlazeRod::isRemoved), "rods stayed behind");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void rodsAreOnTheirSpotsWhenAttackStarts(GameTestHelper helper) {
+        ScorchedBlaze blaze = spawnBlaze(helper);
+        blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
+        ScorchedBlazeRod rod = rodEntity(blaze, 0);
+        helper.runAfterDelay(10, () -> rod.setPos(rod.position().add(0, 12, 0)));
+        helper.runAfterDelay(ScorchedBlaze.ROD_FLIGHT_TICKS + 2, () -> {
+            helper.assertValueEqual(rod.position(), blaze.ringPosition(0), "rod position");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void thrownSwordDamagesRod(GameTestHelper helper) {
+        ScorchedBlaze blaze = spawnBlaze(helper);
+        blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
+        helper.runAfterDelay(40, () -> {
+            ThrownItemProjectile sword = new ThrownItemProjectile(helper.getLevel(), new ItemStack(Items.IRON_SWORD), 0, 1);
+            sword.setOwner(helper.spawnWithNoFreeWill(EntityType.PIG, 2, 2, 2));
+            sword.setBaseDamage(10);
+            sword.setWeaponItem(new ItemStack(Items.BOW));
+            sword.setPos(rodEntity(blaze, 0).getBoundingBox().getCenter().add(2, 0, 0));
+            sword.shoot(-1, 0, 0, 1, 0);
+            helper.getLevel().addFreshEntity(sword);
+        });
+        helper.runAfterDelay(50, () -> {
+            helper.assertValueEqual(blaze.getRodHealth(0), ScorchedBlaze.ROD_MAX_HEALTH - 10, "rod health");
+            assertHealth(helper, blaze, 1000f, "blaze health");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "boss_arena")
     public static void rodHasInvulnerabilityTicks(GameTestHelper helper) {
         ScorchedBlaze blaze = spawnBlaze(helper);
         blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
-        ScorchedBlazeRod rod = blaze.getParts()[0];
+        ScorchedBlazeRod rod = rodEntity(blaze, 0);
         helper.runAfterDelay(40, () -> {
-            rod.hurt(blaze.damageSources().magic(), 100);
-            rod.hurt(blaze.damageSources().magic(), 150);
-            helper.assertValueEqual(blaze.getRodHealth(0), ScorchedBlaze.ROD_MAX_HEALTH - 100, "rod health after a second hit within invulnerability ticks");
+            rod.hurt(blaze.damageSources().magic(), 50);
+            rod.hurt(blaze.damageSources().magic(), 50);
+            helper.assertValueEqual(blaze.getRodHealth(0), ScorchedBlaze.ROD_MAX_HEALTH - 50, "rod health after a second hit within invulnerability ticks");
         });
-        helper.runAfterDelay(40 + ScorchedBlazeRod.INVULNERABILITY_TICKS, () -> {
-            rod.hurt(blaze.damageSources().magic(), 100);
-            helper.assertValueEqual(blaze.getRodHealth(0), ScorchedBlaze.ROD_MAX_HEALTH - 200, "rod health after invulnerability ticks ran out");
+        helper.runAfterDelay(50, () -> {
+            rod.hurt(blaze.damageSources().magic(), 50);
+            helper.assertValueEqual(blaze.getRodHealth(0), ScorchedBlaze.ROD_MAX_HEALTH - 100, "rod health after invulnerability ticks ran out");
             helper.succeed();
         });
     }
@@ -252,11 +357,11 @@ public class ScorchedBlazeGameTests {
         ScorchedBlaze blaze = spawnBlaze(helper);
         blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
         helper.runAfterDelay(40, () -> {
-            ScorchedBlazeRod rod = blaze.getParts()[0];
+            ScorchedBlazeRod rod = rodEntity(blaze, 0);
             DamageSource bleeding = new DamageSource(blaze.damageSources().damageTypes.getHolderOrThrow(DamageTypes.BLEEDING));
-            rod.hurt(bleeding, 100);
-            rod.hurt(bleeding, 100);
-            helper.assertValueEqual(blaze.getRodHealth(0), ScorchedBlaze.ROD_MAX_HEALTH - 200, "rod health after two bleeding hits");
+            rod.hurt(bleeding, 50);
+            rod.hurt(bleeding, 50);
+            helper.assertValueEqual(blaze.getRodHealth(0), ScorchedBlaze.ROD_MAX_HEALTH - 100, "rod health after two bleeding hits");
             helper.succeed();
         });
     }
@@ -267,7 +372,7 @@ public class ScorchedBlazeGameTests {
         blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
         SmallMagicFireball[] fireball = new SmallMagicFireball[1];
         helper.runAfterDelay(40, () -> {
-            ScorchedBlazeRod rod = blaze.getParts()[0];
+            ScorchedBlazeRod rod = rodEntity(blaze, 0);
             Vec3 target = rod.getBoundingBox().getCenter();
             Vec3 start = target.add(2, 0, 0);
             fireball[0] = new SmallMagicFireball(helper.getLevel(), blaze);
@@ -287,10 +392,11 @@ public class ScorchedBlazeGameTests {
         ScorchedBlaze blaze = spawnBlaze(helper);
         blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
         helper.runAfterDelay(40, () -> {
-            blaze.getParts()[0].hurt(blaze.damageSources().magic(), 100);
+            rodEntity(blaze, 0).hurt(blaze.damageSources().magic(), 100);
             ScorchedBlaze copy = new ScorchedBlaze(EntityRegistry.SCORCHED_BLAZE.get(), helper.getLevel());
             copy.load(blaze.saveWithoutId(new CompoundTag()));
             helper.assertTrue(copy.activeSpecial() == null, "special active after load");
+            helper.assertFalse(rodEntity(blaze, 0).save(new CompoundTag()), "rod entity was saved");
             helper.assertValueEqual(copy.getRodHealth(0), ScorchedBlaze.ROD_MAX_HEALTH - 100, "rod health after load");
             helper.succeed();
         });
@@ -302,13 +408,19 @@ public class ScorchedBlazeGameTests {
         blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
         Vec3[] before = new Vec3[1];
         helper.runAfterDelay(40, () -> {
-            before[0] = blaze.getParts()[1].position();
-            blaze.destroyRod(0);
+            before[0] = rodEntity(blaze, 1).position();
+            rodEntity(blaze, 0).kill();
         });
         helper.runAfterDelay(45, () -> {
-            helper.assertTrue(blaze.getParts()[1].position().distanceTo(before[0]) < 0.1, "rod 1 moved after rod 0 broke");
+            helper.assertTrue(rodEntity(blaze, 1).position().distanceTo(before[0]) < 0.1, "rod 1 moved after rod 0 broke");
             helper.succeed();
         });
+    }
+
+    private static void assertRodsUnhurt(GameTestHelper helper, ScorchedBlaze blaze) {
+        for (int rod = 0; rod < ScorchedBlaze.ROD_COUNT; rod++) {
+            helper.assertValueEqual(blaze.getRodHealth(rod), ScorchedBlaze.ROD_MAX_HEALTH, "rod " + rod + " health");
+        }
     }
 
     private static boolean wasHurt(LivingEntity entity) {
@@ -324,6 +436,7 @@ public class ScorchedBlazeGameTests {
         helper.runAfterDelay(ScorchedBlaze.ROD_FLIGHT_TICKS + 20, () -> {
             helper.assertTrue(wasHurt(onWall), "pig on the wall between rods 0 and 1 was not burned");
             helper.assertFalse(wasHurt(insideSquare), "pig inside the square was burned");
+            assertRodsUnhurt(helper, blaze);
             helper.succeed();
         });
     }
@@ -334,7 +447,7 @@ public class ScorchedBlazeGameTests {
         Pig nextToDeadRod = helper.spawnWithNoFreeWill(EntityType.PIG, 14, 2, 14);
         Pig betweenLiveRods = helper.spawnWithNoFreeWill(EntityType.PIG, 14, 2, 6);
         blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_WALL);
-        blaze.destroyRod(0);
+        rodEntity(blaze, 0).kill();
         helper.runAfterDelay(ScorchedBlaze.ROD_FLIGHT_TICKS + 20, () -> {
             helper.assertFalse(wasHurt(nextToDeadRod), "the wall to the destroyed rod burned a pig");
             helper.assertTrue(wasHurt(betweenLiveRods), "the wall between rods 1 and 2 did not burn a pig");
@@ -345,8 +458,8 @@ public class ScorchedBlazeGameTests {
     @GameTest(template = "boss_arena")
     public static void fireWallTwoRodsOneWall(GameTestHelper helper) {
         ScorchedBlaze blaze = spawnBlaze(helper);
-        blaze.destroyRod(0);
-        blaze.destroyRod(1);
+        blaze.setRodHealth(0, 0);
+        blaze.setRodHealth(1, 0);
         Pig onWall = helper.spawnWithNoFreeWill(EntityType.PIG, 10, 2, 14);
         blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_WALL);
         helper.runAfterDelay(ScorchedBlaze.ROD_FLIGHT_TICKS + 20, () -> {
@@ -413,7 +526,7 @@ public class ScorchedBlazeGameTests {
         blaze.setTarget(helper.spawnWithNoFreeWill(EntityType.PIG, 10, 2, 16));
         blaze.startSpecial(ScorchedBlazeSpecialType.CHARGED_FIREBALL);
         helper.runAfterDelay(100, () -> {
-            blaze.destroyRod(0);
+            rodEntity(blaze, 0).kill();
             helper.assertTrue(blaze.activeSpecial() == null, "special still active");
         });
         helper.runAfterDelay(ScorchedBlaze.ROD_FLIGHT_TICKS + 200 + 2, () -> {
@@ -427,7 +540,7 @@ public class ScorchedBlazeGameTests {
         ScorchedBlaze blaze = spawnBlaze(helper);
         blaze.startSpecial(ScorchedBlazeSpecialType.CHARGED_FIREBALL);
         helper.runAfterDelay(10, () -> {
-            blaze.destroyRod(0);
+            rodEntity(blaze, 0).kill();
             helper.assertTrue(blaze.activeSpecial() == null, "special still active");
             helper.succeed();
         });
@@ -448,6 +561,7 @@ public class ScorchedBlazeGameTests {
         helper.runAfterDelay(ScorchedBlaze.ROD_FLIGHT_TICKS + 40, () -> {
             NeoForge.EVENT_BUS.unregister(counter);
             helper.assertTrue(fireballs.get() >= 4 * 8, "only " + fireballs.get() + " fireballs");
+            assertRodsUnhurt(helper, blaze);
             helper.succeed();
         });
     }
@@ -699,10 +813,10 @@ public class ScorchedBlazeGameTests {
         double floorTop = helper.absolutePos(new BlockPos(0, 2, 0)).getY();
         blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
         helper.runAfterDelay(40, () -> {
-            for (ScorchedBlazeRod rod : blaze.getParts()) {
-                helper.assertValueEqual(rod.getY(), floorTop, "rod " + rod.index + " height");
+            for (ScorchedBlazeRod rod : blaze.rodEntities()) {
+                helper.assertValueEqual(rod.getY(), floorTop, "rod " + rod.getIndex() + " height");
                 double distance = rod.position().subtract(center).horizontalDistance();
-                helper.assertTrue(Math.abs(distance - ScorchedBlaze.RING_RADIUS) < 0.5, "rod " + rod.index + " is " + distance + " blocks from the center");
+                helper.assertTrue(Math.abs(distance - ScorchedBlaze.RING_RADIUS) < 0.5, "rod " + rod.getIndex() + " is " + distance + " blocks from the center");
             }
             helper.succeed();
         });
@@ -719,11 +833,11 @@ public class ScorchedBlazeGameTests {
         Vec3 center = blaze.position();
         blaze.startSpecial(ScorchedBlazeSpecialType.FIRE_POOLS);
         helper.runAfterDelay(40, () -> {
-            ScorchedBlazeRod rod = blaze.getParts()[0];
+            ScorchedBlazeRod rod = rodEntity(blaze, 0);
             double distance = rod.position().subtract(center).horizontalDistance();
             helper.assertTrue(distance < 4.5, "rod 0 is " + distance + " blocks out, past the wall");
             helper.assertTrue(helper.getLevel().noCollision(rod.getBoundingBox()), "rod 0 is inside a block");
-            helper.assertTrue(Math.abs(blaze.getParts()[1].position().subtract(center).horizontalDistance() - ScorchedBlaze.RING_RADIUS) < 0.5, "rod 1 left its ring spot");
+            helper.assertTrue(Math.abs(rodEntity(blaze, 1).position().subtract(center).horizontalDistance() - ScorchedBlaze.RING_RADIUS) < 0.5, "rod 1 left its ring spot");
             helper.succeed();
         });
     }

@@ -26,7 +26,7 @@ public class FireFountainSpecial extends ScorchedBlazeSpecial {
     @Override
     public void tickAttack(int attackTicks) {
         Level level = this.blaze.level();
-        for (ScorchedBlazeRod rod : this.blaze.liveRods()) {
+        for (ScorchedBlazeRod rod : this.blaze.rodEntities()) {
             Vec3 origin = rod.getBoundingBox().getCenter();
             for (int cone = 0; cone < CONES; cone++) {
                 float degrees = attackTicks * TURN_DEGREES_PER_TICK + cone * 360f / CONES;

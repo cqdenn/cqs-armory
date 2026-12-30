@@ -1,6 +1,6 @@
 package com.example.cqsarmory.data.entity.living;
 
-import com.example.cqsarmory.utils.CQtils;
+import com.example.cqsarmory.registry.EntityRegistry;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,9 +17,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
@@ -48,11 +48,11 @@ import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 public class ScorchedBlaze extends Blaze implements GeoEntity {
     public static final int ROD_COUNT = 4;
     public static final float ROD_MAX_HEALTH = 200f;
-    public static final double ROD_SPEED = 0.4;
     public static final double RING_RADIUS = 8.0;
     public static final int ROD_FLIGHT_TICKS = 30;
     public static final int NORMAL_STRETCH_TICKS = 150;
@@ -74,13 +74,14 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
     private static final int GROUND_SEARCH_DOWN = 8;
     private static final EntityDataAccessor<Integer> DATA_SPECIAL = SynchedEntityData.defineId(ScorchedBlaze.class, EntityDataSerializers.INT);
     private static final byte ALL_RODS = (1 << ROD_COUNT) - 1;
-    public static final double ROD_DOCK_HEIGHT = 1.0;
+    private static final double ROD_DOCK_HEIGHT = 1.0;
     private static final float DAMAGE_REDUCTION_PER_ROD = 0.15f;
     private static final float DAMAGE_LIMIT = 0.025f;
     private static final float DAMAGE_MULTIPLIER_ABOVE_LIMIT = 0.3f;
     private static final float SPIN_DEGREES_PER_TICK = 4.5f;
     private static final int TICKS_PER_TURN = 80;
-    private static final byte ROD_HURT_EVENT = 100;
+    // The charging fireball is drawn this far above the hitbox.
+    private static final double CULLING_MARGIN = 5.0;
 
     private static final Vec3[] DOCKED_OFFSETS = {
             new Vec3(-1.125, ROD_DOCK_HEIGHT, 1.125),
@@ -91,7 +92,6 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
 
     private static final Vec3 MOUTH_OFFSET = new Vec3(0, 1.875, 0.75);
 
-    private final ScorchedBlazeRod[] rods = new ScorchedBlazeRod[ROD_COUNT];
     private final ServerBossEvent bossEvent;
     @Nullable
     private ScorchedBlazeSpecial activeSpecial;
@@ -100,10 +100,6 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
     public ScorchedBlaze(EntityType<? extends Blaze> entityType, Level level) {
         super(entityType, level);
         this.count = 0;
-        for (int i = 0; i < ROD_COUNT; i++) {
-            this.rods[i] = new ScorchedBlazeRod(this, i);
-        }
-        this.setId(ENTITY_COUNTER.getAndAdd(ROD_COUNT + 1) + 1);
         this.bossEvent = new ServerBossEvent(this.bossBarTitle(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
     }
 
@@ -152,11 +148,6 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
         if (DATA_SPECIAL.equals(key)) {
             int special = this.entityData.get(DATA_SPECIAL);
             this.activeSpecial = special < 0 ? null : ScorchedBlazeSpecialType.values()[special].create(this);
-            if (this.activeSpecial != null) {
-                for (ScorchedBlazeRod rod : this.rods) {
-                    rod.docked = false;
-                }
-            }
         }
     }
 
@@ -192,24 +183,6 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
         if (this.activeSpecial != null) {
             this.tickSpecial();
         }
-        for (ScorchedBlazeRod rod : this.rods) {
-            if (rod.invulnerableTime > 0) {
-                rod.invulnerableTime--;
-            }
-            if (rod.hurtTime > 0) {
-                rod.hurtTime--;
-            }
-            if (this.activeSpecial == null) {
-                Vec3 dock = this.dockedPosition(rod);
-                if (rod.docked) {
-                    rod.setOldPosAndRot();
-                    rod.setPos(dock);
-                } else {
-                    rod.moveTowards(dock);
-                    rod.docked = rod.position().equals(dock);
-                }
-            }
-        }
     }
 
     public int specialAttackTicks() {
@@ -218,14 +191,6 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
 
     private void tickSpecial() {
         int attackTicks = this.specialAttackTicks();
-        for (ScorchedBlazeRod rod : this.liveRods()) {
-            if (attackTicks < 0) {
-                rod.moveTowards(this.ringPosition(rod));
-            } else {
-                rod.setOldPosAndRot();
-                rod.setPos(this.ringPosition(rod));
-            }
-        }
         if (!this.level().isClientSide && ROD_FLIGHT_TICKS + attackTicks + 1 >= this.activeSpecialType().durationTicks) {
             this.endSpecial();
         } else if (attackTicks >= 0) {
@@ -245,15 +210,20 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
 
     public void startSpecial(ScorchedBlazeSpecialType type) {
         this.entityData.set(DATA_SPECIAL_CENTER, this.blockPosition());
-        List<ScorchedBlazeRod> liveRods = this.liveRods();
-        this.entityData.set(DATA_SPECIAL_RODS, (byte) liveRods.stream().mapToInt(rod -> 1 << rod.index).sum());
+        List<Integer> liveRods = this.liveRods();
+        this.entityData.set(DATA_SPECIAL_RODS, (byte) liveRods.stream().mapToInt(rod -> 1 << rod).sum());
         this.entityData.set(DATA_SPECIAL_START, this.level().getGameTime());
         for (int slot = 0; slot < liveRods.size(); slot++) {
             double angle = 2 * Math.PI * slot / liveRods.size();
-            ScorchedBlazeRod rod = liveRods.get(slot);
-            this.entityData.set(DATA_ROD_SPOTS.get(rod.index), this.groundSpot(rod, new Vec3(Math.sin(angle), 0, Math.cos(angle))));
+            this.entityData.set(DATA_ROD_SPOTS.get(liveRods.get(slot)), this.groundSpot(new Vec3(Math.sin(angle), 0, Math.cos(angle))));
         }
         this.entityData.set(DATA_SPECIAL, type.ordinal());
+        List<Integer> returningRods = this.rodEntities().stream().map(ScorchedBlazeRod::getIndex).toList();
+        for (int rod : liveRods) {
+            if (!returningRods.contains(rod)) {
+                this.level().addFreshEntity(new ScorchedBlazeRod(this, rod));
+            }
+        }
         this.triggerAnim("attack", "spell_raise");
     }
 
@@ -274,22 +244,23 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
         return Vec3.atBottomCenterOf(this.entityData.get(DATA_SPECIAL_CENTER));
     }
 
-    public List<ScorchedBlazeRod> specialRods() {
+    public List<Integer> specialRods() {
         int specialRods = this.entityData.get(DATA_SPECIAL_RODS);
-        return Arrays.stream(this.rods).filter(rod -> (specialRods & (1 << rod.index)) != 0).toList();
+        return IntStream.range(0, ROD_COUNT).filter(rod -> (specialRods & (1 << rod)) != 0).boxed().toList();
     }
 
-    public Vec3 ringPosition(ScorchedBlazeRod rod) {
-        return Vec3.atBottomCenterOf(this.entityData.get(DATA_ROD_SPOTS.get(rod.index)));
+    public Vec3 ringPosition(int rod) {
+        return Vec3.atBottomCenterOf(this.entityData.get(DATA_ROD_SPOTS.get(rod)));
     }
 
-    private BlockPos groundSpot(ScorchedBlazeRod rod, Vec3 direction) {
+    private BlockPos groundSpot(Vec3 direction) {
+        EntityDimensions rodSize = EntityRegistry.SCORCHED_BLAZE_ROD.get().getDimensions();
         Vec3 center = this.position();
         for (int distance = (int) RING_RADIUS; distance > 0; distance--) {
             BlockPos column = BlockPos.containing(center.add(direction.scale(distance)));
             for (int dy = GROUND_SEARCH_UP; dy >= -GROUND_SEARCH_DOWN; dy--) {
                 BlockPos spot = column.above(dy);
-                if (this.isGroundSpot(rod, spot) && this.hasClearPath(rod, center, spot)) {
+                if (this.isGroundSpot(rodSize, spot) && this.hasClearPath(rodSize, center, spot)) {
                     return spot;
                 }
             }
@@ -297,60 +268,41 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
         return this.blockPosition();
     }
 
-    private boolean isGroundSpot(ScorchedBlazeRod rod, BlockPos spot) {
+    private boolean isGroundSpot(EntityDimensions rodSize, BlockPos spot) {
         BlockPos below = spot.below();
         return this.level().getBlockState(below).isFaceSturdy(this.level(), below, Direction.UP)
-                && this.level().noCollision(rod.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.atBottomCenterOf(spot)));
+                && this.level().noCollision(rodSize.makeBoundingBox(Vec3.atBottomCenterOf(spot)));
     }
 
-    private boolean hasClearPath(ScorchedBlazeRod rod, Vec3 center, BlockPos spot) {
-        Vec3 halfHeight = new Vec3(0, rod.getBbHeight() / 2, 0);
+    private boolean hasClearPath(EntityDimensions rodSize, Vec3 center, BlockPos spot) {
+        Vec3 halfHeight = new Vec3(0, rodSize.height() / 2, 0);
         ClipContext path = new ClipContext(center.add(halfHeight), Vec3.atBottomCenterOf(spot).add(halfHeight), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this);
         return this.level().clip(path).getType() == HitResult.Type.MISS;
     }
 
-    public List<ScorchedBlazeRod> liveRods() {
-        return Arrays.stream(this.rods).filter(rod -> this.isRodAlive(rod.index)).toList();
+    public List<Integer> liveRods() {
+        return IntStream.range(0, ROD_COUNT).filter(this::isRodAlive).boxed().toList();
     }
 
-    @Override
-    public void onAddedToLevel() {
-        super.onAddedToLevel();
-        for (ScorchedBlazeRod rod : this.rods) {
-            rod.setPos(this.dockedPosition(rod));
-            rod.setOldPosAndRot();
-        }
+    public List<ScorchedBlazeRod> rodEntities() {
+        return this.level().getEntitiesOfClass(ScorchedBlazeRod.class, this.getBoundingBox().inflate(2 * RING_RADIUS), rod -> rod.isAlive() && rod.getOwner() == this);
     }
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return super.getBoundingBoxForCulling().inflate(RING_RADIUS + 2);
+        return super.getBoundingBoxForCulling().inflate(CULLING_MARGIN);
     }
 
-    private Vec3 dockedPosition(ScorchedBlazeRod rod) {
-        return this.position().add(DOCKED_OFFSETS[rod.index].yRot(this.rodSpin(1) - this.yBodyRot * Mth.DEG_TO_RAD));
+    Vec3 dockedPosition(int rod) {
+        return this.position().add(DOCKED_OFFSETS[rod].yRot(-this.dockedYaw() * Mth.DEG_TO_RAD));
+    }
+
+    float dockedYaw() {
+        return this.yBodyRot - this.rodSpin(1) * Mth.RAD_TO_DEG;
     }
 
     public float rodSpin(float partialTick) {
         return -(this.level().getGameTime() % TICKS_PER_TURN + partialTick - 1) * SPIN_DEGREES_PER_TICK * Mth.DEG_TO_RAD;
-    }
-
-    @Override
-    public boolean isMultipartEntity() {
-        return true;
-    }
-
-    @Override
-    public ScorchedBlazeRod[] getParts() {
-        return this.rods;
-    }
-
-    @Override
-    public void setId(int id) {
-        super.setId(id);
-        for (int i = 0; i < ROD_COUNT; i++) {
-            this.rods[i].setId(id + i + 1);
-        }
     }
 
     public float getRodHealth(int index) {
@@ -369,43 +321,11 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
         return DAMAGE_REDUCTION_PER_ROD * this.liveRodCount();
     }
 
-    public void destroyRod(int index) {
-        this.entityData.set(DATA_ROD_HEALTH.get(index), 0f);
+    public void setRodHealth(int index, float health) {
+        this.entityData.set(DATA_ROD_HEALTH.get(index), health);
         this.bossEvent.setName(this.bossBarTitle());
-        if (this.activeSpecial != null) {
-            this.activeSpecial.onRodDestroyed(this.rods[index]);
-        }
-    }
-
-    public boolean hurtRod(ScorchedBlazeRod rod, DamageSource source, float amount) {
-        if (this.level().isClientSide || !this.isRodAlive(rod.index) || source.getEntity() == this) {
-            return false;
-        }
-        if (!this.rodsOut()) {
-            return this.hurt(source, amount);
-        }
-        if (rod.invulnerableTime > 0) {
-            return false;
-        }
-        if (!CQtils.hasNoInvulnerabilityTicks(source)) {
-            rod.invulnerableTime = ScorchedBlazeRod.INVULNERABILITY_TICKS;
-        }
-        float health = this.getRodHealth(rod.index) - amount;
-        if (health > 0) {
-            this.entityData.set(DATA_ROD_HEALTH.get(rod.index), health);
-            this.level().broadcastEntityEvent(this, (byte) (ROD_HURT_EVENT + rod.index));
-        } else {
-            this.destroyRod(rod.index);
-        }
-        return true;
-    }
-
-    @Override
-    public void handleEntityEvent(byte id) {
-        if (id >= ROD_HURT_EVENT && id < ROD_HURT_EVENT + ROD_COUNT) {
-            this.rods[id - ROD_HURT_EVENT].hurtTime = ScorchedBlazeRod.HURT_DURATION;
-        } else {
-            super.handleEntityEvent(id);
+        if (health <= 0 && this.activeSpecial != null) {
+            this.activeSpecial.onRodDestroyed();
         }
     }
 
@@ -472,8 +392,8 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         ListTag health = new ListTag();
-        for (ScorchedBlazeRod rod : this.rods) {
-            health.add(FloatTag.valueOf(this.getRodHealth(rod.index)));
+        for (int i = 0; i < ROD_COUNT; i++) {
+            health.add(FloatTag.valueOf(this.getRodHealth(i)));
         }
         tag.put("RodHealth", health);
     }

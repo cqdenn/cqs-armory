@@ -43,7 +43,7 @@ public class ChargedFireballSpecial extends ScorchedBlazeSpecial {
     }
 
     @Override
-    public void onRodDestroyed(ScorchedBlazeRod rod) {
+    public void onRodDestroyed() {
         this.blaze.endSpecial();
     }
 
@@ -59,7 +59,7 @@ public class ChargedFireballSpecial extends ScorchedBlazeSpecial {
     }
 
     private void spawnChargeParticles(Level level, Vec3 chargePoint) {
-        for (ScorchedBlazeRod rod : this.blaze.liveRods()) {
+        for (ScorchedBlazeRod rod : this.blaze.rodEntities()) {
             Vec3 start = rod.getBoundingBox().getCenter();
             Vec3 velocity = chargePoint.subtract(start).scale(0.05);
             level.addParticle(ParticleHelper.FIRE, start.x, start.y, start.z, velocity.x, velocity.y, velocity.z);
