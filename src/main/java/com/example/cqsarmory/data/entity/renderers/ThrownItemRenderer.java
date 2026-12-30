@@ -36,8 +36,8 @@ public class ThrownItemRenderer extends EntityRenderer<ThrownItemProjectile> {
             poseStack.mulPose(Axis.XP.rotationDegrees(-(entity.tickCount + partialTick) * 36));
         }
         else {
-            poseStack.mulPose(Axis.XP.rotationDegrees(180));
             poseStack.mulPose(Axis.YP.rotationDegrees(yRot));
+            poseStack.mulPose(Axis.XP.rotationDegrees(180));
             poseStack.translate(0, -0.5f * scale, 0);
         }
         poseStack.scale(scale, scale, scale);
