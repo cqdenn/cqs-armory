@@ -30,6 +30,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
 
@@ -153,7 +154,7 @@ public class PiercingArrowSpell extends AbstractSpell {
         projectile.setXRot((float)(Mth.atan2(vec3.y, d0) * 180.0F / (float)Math.PI));
         projectile.yRotO = projectile.getYRot();
         projectile.xRotO = projectile.getXRot();
-        projectile.setPierceLevel((byte) 10);
+        projectile.setPierceLevel((byte) (10 + EnchantmentHelper.getPiercingCount(level, wepaonItem, projectile.getPickupItemStackOrigin())));
         projectile.setCritArrow(true);
         projectile.setShotFromAbility(true);
         projectile.setWeaponItem(wepaonItem);

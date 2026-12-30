@@ -29,6 +29,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
 
@@ -118,6 +119,8 @@ public class RapidFireSpell extends AbstractSpell {
         float dmg = (float) entity.getAttributeValue(BowAttributes.ARROW_DAMAGE) * getWeaponDmgPercent();
         AbilityArrow projectile = new AbilityArrow(level);
         ItemStack wepaonItem = castContext.getCastSource().isFromSlot(EquipmentSlot.OFFHAND) ? entity.getOffhandItem() : entity.getMainHandItem();
+        byte pierce = (byte) EnchantmentHelper.getPiercingCount(level, wepaonItem, projectile.getPickupItemStackOrigin());
+        projectile.setPierceLevel(pierce);
         Holder.Reference<Enchantment> flameHolder = entity.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FLAME);
         if (wepaonItem.getEnchantmentLevel(flameHolder) > 0) {
             projectile.igniteForSeconds(100);
@@ -140,7 +143,7 @@ public class RapidFireSpell extends AbstractSpell {
         projectile.setXRot((float) (Mth.atan2(vec3.y, d0) * 180.0F / (float) Math.PI));
         projectile.yRotO = projectile.getYRot();
         projectile.xRotO = projectile.getXRot();
-        projectile.setPierceLevel((byte) 0);
+        projectile.setPierceLevel(pierce);
         projectile.setCritArrow(true);
         projectile.setShotFromAbility(true);
         projectile.setWeaponItem(wepaonItem);

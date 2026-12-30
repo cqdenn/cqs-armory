@@ -33,6 +33,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
 
@@ -149,6 +150,7 @@ public class BarrageSpell extends AbstractSpell {
             Vec3 pos = origin.subtract(0, projectile.getBbHeight() * 0.5f, 0);
             projectile.setPos(pos);
             shootFromRandom(projectile.getMovementToShoot(entity.getForward().x, entity.getForward().y, entity.getForward().z, 3f, 0.05f), .2f, projectile);
+            projectile.setPierceLevel((byte) EnchantmentHelper.getPiercingCount(world, wepaonItem, projectile.getPickupItemStackOrigin()));
             if (projectile instanceof HitscanArcaneBeam beam) {
                 beam.raycast = CQRaycaster.begin(entity.level(), entity)
                         .rangeFromStart(64, pos, beam.getDeltaMovement())//if changes in arcane quiver, update here

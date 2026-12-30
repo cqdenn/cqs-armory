@@ -19,7 +19,10 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -127,6 +130,10 @@ public class ChainShotSpell extends AbstractSpell {
         magicArrow.yRotO = magicArrow.getYRot();
         magicArrow.xRotO = magicArrow.getXRot();
         magicArrow.setBaseDamage(getArrowDamage(castContext));
+        if (entity instanceof LivingEntity living) {
+            ItemStack weaponItem = castContext.getCastSource().isFromSlot(EquipmentSlot.OFFHAND) ? living.getOffhandItem() : living.getMainHandItem();
+            magicArrow.setPierceLevel((byte) EnchantmentHelper.getPiercingCount(level, weaponItem, magicArrow.getPickupItemStackOrigin()));
+        }
         level.addFreshEntity(magicArrow);
     }
 
