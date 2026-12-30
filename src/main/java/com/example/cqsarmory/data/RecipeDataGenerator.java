@@ -591,7 +591,7 @@ public class RecipeDataGenerator extends RecipeProvider {
 
         ShapelessRecipeBuilder.shapeless(RecipeCategory.COMBAT, ItemRegistry.RAMPART_TALISMAN.get(), 1)
                 .requires(Items.IRON_INGOT, 1)
-                .requires(Items.IRON_INGOT, 5)
+                .requires(Items.GOLD_INGOT, 5)
                 .unlockedBy("criteria", InventoryChangeTrigger.TriggerInstance.hasItems(Items.DIAMOND))
                 .save(recipeOutput);
 
