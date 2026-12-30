@@ -5,6 +5,7 @@ import com.example.cqsarmory.data.entity.ability.MomentumOrb;
 import com.example.cqsarmory.registry.CQSchoolRegistry;
 import com.example.cqsarmory.registry.CQSpellRegistry;
 import com.example.cqsarmory.registry.MobEffectRegistry;
+import com.example.cqsarmory.utils.CQtils;
 import io.redspace.ironsspellbooks.api.config.DefaultConfig;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.SpellRarity;
@@ -136,7 +137,7 @@ public class RuptureSpell extends AbstractSpell {
         entity.setAbsorptionAmount(entity.getAbsorptionAmount() + (entities.size() * (getAbsorptionPerEnemy(spellLevel))));
         for (Entity target : entities) {
             if (target instanceof LivingEntity || target instanceof MomentumOrb) {
-                if (!(target == entity)) {
+                if (!CQtils.isFriendlyFireBetween(entity, target)) {
                     float damage = (float) getDamage(target, entity, weaponItem);
                     target.hurt(CQSpellRegistry.RUPTURE_SPELL.get().getDamageSource(entity.level(), null, entity), damage);
                 }

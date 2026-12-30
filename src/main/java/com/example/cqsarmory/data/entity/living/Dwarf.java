@@ -149,11 +149,11 @@ public class Dwarf extends NeutralWizard implements IAnimatedAttacker {
             this.goalSelector.removeGoal(this.bowGoal);
             ItemStack itemstack = this.getItemInHand(this.getMainHandItem().isEmpty() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
             if (itemstack.getItem() instanceof BowItem) {
-                this.goalSelector.addGoal(4, this.bowGoal);
+                this.goalSelector.addGoal(2, this.bowGoal);
             } else if (itemstack.getItem() instanceof SwordItem || itemstack.getItem() instanceof GreataxeItem || itemstack.getItem() instanceof PickaxeItem) {
                 this.goalSelector.addGoal(2, this.meleeGoal);
             } else if (itemstack.getItem() instanceof StaffItem || itemstack.getItem() instanceof MagicStaffItem) {
-                this.goalSelector.addGoal(4, this.magicGoal);
+                this.goalSelector.addGoal(2, this.magicGoal);
             }
         }
     }

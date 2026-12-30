@@ -62,6 +62,7 @@ public class DamageData {
     public Vec3 chainWhipLocation;
     public HashMap<LivingEntity, Integer> bleedStacks = new HashMap<>();
     public boolean preventAOEChaining;
+    public boolean knockedBackByCurse;
     public int hellfireAOETargetingDelay;
     public Vec3 hookedByLocation;
     public long hookedTimestamp;

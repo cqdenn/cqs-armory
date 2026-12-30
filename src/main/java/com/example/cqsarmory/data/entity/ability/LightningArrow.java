@@ -36,7 +36,7 @@ public class LightningArrow extends AbilityArrow{
         super.tick();
         if (this.inGround) {
             zapTimer++;
-            if (this.zapTimer % 20 == 0) {
+            if (!level().isClientSide && this.zapTimer % 20 == 0) {
                 Vec3 pos = this.getPosition(0);
                 LightningBolt lightningBolt = EntityType.LIGHTNING_BOLT.create(level());
                 lightningBolt.setVisualOnly(true);

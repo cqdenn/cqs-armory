@@ -5,6 +5,7 @@ import com.example.cqsarmory.data.effects.BleedEffect;
 import com.example.cqsarmory.registry.CQSchoolRegistry;
 import com.example.cqsarmory.registry.DamageTypes;
 import com.example.cqsarmory.registry.MobEffectRegistry;
+import com.example.cqsarmory.utils.CQtils;
 import io.redspace.ironsspellbooks.IronsSpellbooks;
 import io.redspace.ironsspellbooks.api.config.DefaultConfig;
 import io.redspace.ironsspellbooks.api.registry.SchoolRegistry;
@@ -160,7 +161,7 @@ public class ConsumeBleedSpell extends AbstractSpell {
             var entities = level.getEntities(null, target.getBoundingBox().inflate(explosionRadius));
             for (Entity victim : entities) {
                 double distanceSqr = victim.distanceToSqr(target.position());
-                if (victim != entity && victim.canBeHitByProjectile() && distanceSqr < explosionRadius * explosionRadius && Utils.hasLineOfSight(level, target.getBoundingBox().getCenter(), victim.getBoundingBox().getCenter(), true)) {
+                if (!CQtils.isFriendlyFireBetween(entity, victim) && victim.canBeHitByProjectile() && distanceSqr < explosionRadius * explosionRadius && Utils.hasLineOfSight(level, target.getBoundingBox().getCenter(), victim.getBoundingBox().getCenter(), true)) {
                     float p = (float) (distanceSqr / (explosionRadius * explosionRadius));
                     p = 1 - p * p * p;
                     victim.hurt(new DamageSource(entity.level().damageSources().damageTypes.getHolder(DamageTypes.BLEEDING).get(), null, entity), damage * p);

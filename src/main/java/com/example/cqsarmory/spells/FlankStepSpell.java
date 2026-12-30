@@ -20,6 +20,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.EntityHitResult;
@@ -108,17 +109,29 @@ public class FlankStepSpell extends AbstractSpell {
         return false;
     }
 
+    private static final int[] ANGLES_FROM_BEHIND = {0, 45, -45, 90, -90, 135, -135, 180};
+
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
         LivingEntity target = SkillcastingUtils.getTargetedLivingEntity(level, castContext);
         if (target != null) {
             Entity entity = castContext.entityOwner();
-            Vec3 pos = target.position().add(target.getForward().multiply(-1, 0, -1));
-            double y = Utils.findRelativeGroundLevel(level, pos, 2) + 0.1;
-            double diff = y - target.position().y;
+            Vec3 pos = target.position();
+            float yRot = target.getYRot();
+            Vec3 behind = target.getForward().multiply(-1, 0, -1);
+            for (int angle : ANGLES_FROM_BEHIND) {
+                Vec3 side = target.position().add(behind.yRot(-angle * Mth.DEG_TO_RAD));
+                side = new Vec3(side.x, Utils.findRelativeGroundLevel(level, side, 2) + 0.1, side.z);
+                if (level.noCollision(entity, entity.getBoundingBox().move(side.subtract(entity.position())))) {
+                    pos = side;
+                    yRot += angle;
+                    break;
+                }
+            }
+            double diff = pos.y - target.position().y;
             diff = diff < 0.2 && diff > -0.2 ? 0 : (diff > 0 ? 45 + (10 * diff) : -45 - (10 * diff));
             if (level instanceof ServerLevel serverLevel) {
-                entity.teleportTo(serverLevel, pos.x, y, pos.z, Set.of(), target.getYRot(), (float) diff);
+                entity.teleportTo(serverLevel, pos.x, pos.y, pos.z, Set.of(), yRot, (float) diff);
             }
 
         }

@@ -199,7 +199,7 @@ public class PhantomPhantom extends Phantom implements PreventDismount {
                 }*/
                 if (this.nextSweepTick <= 0) {
                     if (!PhantomPhantom.this.riders.isEmpty()) {
-                        PhantomPhantom.this.riders.forEach(PhantomPhantom.this::doHurtTarget);
+                        List.copyOf(PhantomPhantom.this.riders).forEach(PhantomPhantom.this::doHurtTarget);
                         PhantomPhantom.this.riders.forEach(PhantomPhantom.this::dropRider);
                         PhantomPhantom.this.riders.clear();
                     }

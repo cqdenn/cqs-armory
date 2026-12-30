@@ -1,5 +1,6 @@
 package com.example.cqsarmory.mixin;
 
+import com.example.cqsarmory.config.ServerConfigs;
 import com.example.cqsarmory.data.AbilityData;
 import com.example.cqsarmory.registry.ItemRegistry;
 import com.example.cqsarmory.registry.MobEffectRegistry;
@@ -48,7 +49,7 @@ public abstract class PlayerMixin {
 
     @Inject(method = "disableShield", at = @At("HEAD"), cancellable = true)
     private void cqs_armory$cancelShield(CallbackInfo ci) {
-        ci.cancel();
+        if (!ServerConfigs.DISABLE_SHIELD_CHANGES.get()) ci.cancel();
     }
 
     @Inject(method = "getProjectile", at = @At("RETURN"), cancellable = true)

@@ -109,6 +109,7 @@ public class HitscanArcaneBeam extends AbilityArrow  implements IEntityWithCompl
             beam.setScale(this.getScale());
             beam.setShotFromAbility(this.getShotFromAbility());
             beam.setWeaponItem(this.getWeaponItem());
+            beam.setRemainingFireTicks(this.getRemainingFireTicks());
             level().addFreshEntity(beam);
             MagicManager.spawnParticles(level(), ParticleHelper.ENDER_SPARKS, result.getLocation().x, result.getLocation().y, result.getLocation().z, 10, 0.1, 0.1, 0.1, 0.2, false);
         } else {
@@ -122,24 +123,27 @@ public class HitscanArcaneBeam extends AbilityArrow  implements IEntityWithCompl
     @Override
     protected void onHitEntity(EntityHitResult result) {
         //super.onHitEntity(result);
-        Entity entity = result.getEntity();
-        boolean flag = entity.getType() == EntityType.ENDERMAN;
-        if (this.isOnFire() && !flag) {
-            entity.igniteForSeconds(5.0F);
-        }
-
         //first hit
-        if (!this.level().isClientSide) {
-            entity.hurt(damageSources().arrow(this, getOwner()), (float) getBaseDamage());
-        }
+        hurtTarget(result.getEntity());
         if (this.getPierceLevel() > 0) {
             for (int i = 1; i<=Math.min(getPierceLevel(), this.raycast.size() - 1); i++) {
-                if (this.raycast.get(i).getType() == HitResult.Type.ENTITY && ((EntityHitResult) this.raycast.get(i)).getEntity() instanceof LivingEntity target) {
-                    target.hurt(damageSources().arrow(this, getOwner()), (float) getBaseDamage());
+                if (this.raycast.get(i).getType() == HitResult.Type.ENTITY && ((EntityHitResult) this.raycast.get(i)).getEntity() instanceof LivingEntity target && this.canHitEntity(target)) {
+                    hurtTarget(target);
                 }
             }
         }
         MagicManager.spawnParticles(level(), ParticleHelper.UNSTABLE_ENDER, result.getLocation().x, result.getLocation().y, result.getLocation().z, 50, 0, 0, 0, .3, false);
+    }
+
+    private void hurtTarget(Entity target) {
+        if (this.level().isClientSide) return;
+
+        // isOnFire() is always false so that the beam does not render flames
+        if (this.getRemainingFireTicks() > 0 && target.getType() != EntityType.ENDERMAN) {
+            target.igniteForSeconds(5.0F);
+        }
+
+        target.hurt(damageSources().arrow(this, getOwner()), (float) getBaseDamage());
     }
 
     @Override

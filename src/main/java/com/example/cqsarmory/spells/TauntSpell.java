@@ -1,6 +1,7 @@
 package com.example.cqsarmory.spells;
 
 import com.example.cqsarmory.registry.CQSchoolRegistry;
+import com.example.cqsarmory.utils.CQtils;
 import io.redspace.ironsspellbooks.api.config.DefaultConfig;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.SpellRarity;
@@ -76,7 +77,7 @@ public class TauntSpell extends AbstractSpell {
     public void onCast(ServerLevel level, CastContext castContext) {
         if (!(castContext.entityOwner() instanceof LivingEntity entity)) return;
         int radius = 4 * castContext.getSkillLevel();
-        var entities = level.getEntities(entity, entity.getBoundingBox().inflate(radius));
+        var entities = level.getEntities(entity, entity.getBoundingBox().inflate(radius), target -> !CQtils.isFriendlyFireBetween(entity, target));
 
         Utils.performTaunt(entity, entities);
 

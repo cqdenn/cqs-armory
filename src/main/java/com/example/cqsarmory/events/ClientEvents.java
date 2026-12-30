@@ -8,6 +8,7 @@ import com.example.cqsarmory.network.MageAOEPacket;
 import com.example.cqsarmory.network.doOnSwingEffectPacket;
 import com.example.cqsarmory.registry.MobEffectRegistry;
 import com.example.cqsarmory.utils.RenderingUtils;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
@@ -35,10 +36,24 @@ import software.bernie.geckolib.event.GeoRenderEvent;
 public class ClientEvents {
 
     @SubscribeEvent
-    public static void archerDoubleJump (InputEvent.Key event) {
-        if (Minecraft.getInstance().level == null) return;
+    public static void onKey(InputEvent.Key event) {
+        if (event.getAction() == InputConstants.PRESS) onPress(InputConstants.getKey(event.getKey(), event.getScanCode()));
+    }
+
+    @SubscribeEvent
+    public static void onMouseButton(InputEvent.MouseButton.Pre event) {
+        if (event.getAction() == InputConstants.PRESS) onPress(InputConstants.Type.MOUSE.getOrCreate(event.getButton()));
+    }
+
+    private static void onPress(InputConstants.Key key) {
+        if (Minecraft.getInstance().level == null || Minecraft.getInstance().screen != null) return;
+        archerDoubleJump(key);
+        mageAOE(key);
+    }
+
+    private static void archerDoubleJump(InputConstants.Key key) {
         var options = Minecraft.getInstance().options;
-        if (options.keyJump.getKey().getValue() == event.getKey() && event.getAction() == 1) {
+        if (options.keyJump.isActiveAndMatches(key)) {
             int lateral = 0;
             int forward = 0;
             if (options.keyUp.isDown()) {
@@ -58,11 +73,9 @@ public class ClientEvents {
         }
     }
 
-    @SubscribeEvent
-    public static void mageAOE (InputEvent.Key event) {
-        if (Minecraft.getInstance().level == null) return;
+    private static void mageAOE(InputConstants.Key key) {
         if (ServerConfigs.DISABLE_MAGE_AOE.get()) return;
-        if (KeyMappings.AOE_KEYMAP.getKey().getValue() == event.getKey() && event.getAction() == 1) {
+        if (KeyMappings.AOE_KEYMAP.isActiveAndMatches(key)) {
             PacketDistributor.sendToServer(new MageAOEPacket());
         }
     }

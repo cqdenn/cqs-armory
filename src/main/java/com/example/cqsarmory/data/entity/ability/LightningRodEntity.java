@@ -64,9 +64,7 @@ public class LightningRodEntity extends Entity implements GeoEntity {
         this.applyGravity();
         if (this.onGround()) this.setDeltaMovement(Vec3.ZERO);
         if (tickCount == lifetime) {
-            if (level().isClientSide) {
-                level().playSound(null, this.blockPosition(), SoundRegistry.LIGHTNING_WOOSH_01.get(), SoundSource.PLAYERS, 1, 0.7f);
-            }
+            level().playSound(null, this.blockPosition(), SoundRegistry.LIGHTNING_WOOSH_01.get(), SoundSource.PLAYERS, 1, 0.7f);
             discard();
         }
     }

@@ -325,7 +325,7 @@ public class ServerEvents {
             int manaStealLevel = usedWeapon.getEnchantmentLevel(manaStealHolder);
             int speedStealLevel = usedWeapon.getEnchantmentLevel(speedStealHolder);
             //life steal attribute
-            if (player.getAttributeValue(AttributeRegistry.LIFE_STEAL) > 0 && (event.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK) || (event.getSource() instanceof SpellDamageSource spellDamageSource && spellDamageSource.spell().getSkillId().equals("cqs_armory:rupture_spell")))) { //must be melee, only GS has this attribute so this prevents offhanding with bow
+            if (player.getAttributeValue(AttributeRegistry.LIFE_STEAL) > 0 && (event.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK) || (event.getSource() instanceof SpellDamageSource spellDamageSource && spellDamageSource.spell() == CQSpellRegistry.RUPTURE_SPELL.get()))) { //must be melee, only GS has this attribute so this prevents offhanding with bow
                 double damageRatio = event.getNewDamage() / event.getOriginalDamage();
                 damageRatio = Math.min(1, damageRatio);
                 float heal = (float) (player.getMaxHealth() * damageRatio * player.getAttributeValue(AttributeRegistry.LIFE_STEAL));
@@ -356,7 +356,7 @@ public class ServerEvents {
         LivingEntity target = event.getEntity();
         LivingEntity attacker = target.getLastAttacker();
 
-        if (attacker == null) {
+        if (attacker == null || DamageData.get(target).knockedBackByCurse) {
             return;
         }
 
@@ -364,7 +364,9 @@ public class ServerEvents {
         int knockbackCurseLevel = attacker.getMainHandItem().getEnchantmentLevel(knockbackCurseHolder);
 
         if (knockbackCurseLevel > 0) {
+            DamageData.get(attacker).knockedBackByCurse = true;
             attacker.knockback(event.getStrength(), -1 * event.getRatioX(), -1 * event.getRatioZ());
+            DamageData.get(attacker).knockedBackByCurse = false;
             attacker.hurtMarked = true;
             event.setCanceled(true);
         }
@@ -533,9 +535,17 @@ public class ServerEvents {
 
     // The client loses its AbilityData when the player changes dimension.
     @SubscribeEvent
-    public static void resendShieldDamage(PlayerEvent.PlayerChangedDimensionEvent event) {
-        Player player = event.getEntity();
-        setShieldDamage(player, AbilityData.get(player).currentShieldDamage);
+    public static void resendAbilityData(PlayerEvent.PlayerChangedDimensionEvent event) {
+        ServerPlayer player = (ServerPlayer) event.getEntity();
+        AbilityData data = AbilityData.get(player);
+        setShieldDamage(player, data.currentShieldDamage);
+        PacketDistributor.sendToPlayer(player,
+                new SyncRagePacket((int) data.getRage()),
+                new SyncMomentumPacket((int) data.getMomentum()),
+                new SyncManaSpentPacket((int) data.manaSpentSinceLastAOE),
+                new SyncQuiverArrowsPacket(data.quiverArrowCount),
+                new SyncElementalistStacksPacket(data.elementalistStacks.fireStacks, data.elementalistStacks.iceStacks, data.elementalistStacks.lightningStacks),
+                new SyncSummonersStacksPacket(data.summonersStacks.summonsAlive));
     }
 
     @SubscribeEvent
@@ -548,7 +558,7 @@ public class ServerEvents {
 
 
         //thornbark
-        if (item.is(ItemRegistry.THORNBARK) && Utils.random.nextFloat() <= 0.35 && blocked) {
+        if (attacker != null && item.is(ItemRegistry.THORNBARK) && Utils.random.nextFloat() <= 0.35 && blocked) {
             float damage = Utils.random.nextIntBetweenInclusive(4, 8);
             attacker.hurt(damageSource, damage);
         }
@@ -896,7 +906,8 @@ public class ServerEvents {
         if (CQtils.hasNoInvulnerabilityTicks(event.getSource())) {
             event.setInvulnerabilityTicks(0);
         }
-        if (DamageData.get(event.getEntity()).markedBy == event.getSource().getEntity() && event.getSource().getDirectEntity() instanceof AbstractArrow) {
+        LivingEntity markedBy = DamageData.get(event.getEntity()).markedBy;
+        if (markedBy != null && markedBy == event.getSource().getEntity() && event.getSource().getDirectEntity() instanceof AbstractArrow) {
             event.setAmount(event.getAmount() * 2);
             DamageData.get(event.getEntity()).markedBy = null;
         }
@@ -1487,7 +1498,7 @@ public class ServerEvents {
     }*/
 
     static final Map<String, Integer> stacks = Map.of(
-            "irons_spellbooks:accupuncture", 1,
+            "irons_spellbooks:acupuncture", 1,
             "irons_spellbooks:blood_needles", 1,
             "irons_spellbooks:blood_slash", 5,
             "irons_spellbooks:devour", 3,

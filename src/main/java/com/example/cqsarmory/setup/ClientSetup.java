@@ -55,6 +55,12 @@ public class ClientSetup {
                         ChargedProjectiles chargedprojectiles = p_329796_.get(DataComponents.CHARGED_PROJECTILES);
                         return chargedprojectiles != null && chargedprojectiles.contains(Items.FIREWORK_ROCKET) ? 1.0F : 0.0F;
                     });
+                    ItemProperties.register(item.get(), ResourceLocation.withDefaultNamespace("pull"), (stack, level, entity, seed) -> {
+                        if (entity == null || entity.getUseItem() != stack || CrossbowItem.isCharged(stack)) {
+                            return 0.0F;
+                        }
+                        return (float) (stack.getUseDuration(entity) - entity.getUseItemRemainingTicks()) / CrossbowItem.getChargeDuration(stack, entity);
+                    });
                 }
                 if (item.get() instanceof BowItem || item.get() instanceof CrossbowItem) {
                     ItemProperties.register(
@@ -62,7 +68,8 @@ public class ClientSetup {
                             ResourceLocation.withDefaultNamespace("pulling"),
                             (p_174575_, p_174576_, p_174577_, p_174578_) -> p_174577_ != null && p_174577_.isUsingItem() && p_174577_.getUseItem() == p_174575_ ? 1.0F : 0.0F
                     );
-
+                }
+                if (item.get() instanceof BowItem) {
                     ItemProperties.register(item.get(), ResourceLocation.withDefaultNamespace("pull"), (p_344163_, p_344164_, p_344165_, p_344166_) -> {
                         if (p_344165_ == null) {
                             return 0.0F;

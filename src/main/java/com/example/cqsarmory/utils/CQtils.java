@@ -255,10 +255,11 @@ public class CQtils {
     }
 
     public static void addBleedStacks(LivingEntity attacker, LivingEntity target, int stacks, int duration) {
+        target.addEffect(new MobEffectInstance(MobEffectRegistry.BLEED, duration, 0, false, false, true));
+        if (!target.hasEffect(MobEffectRegistry.BLEED)) return;
         DamageData.get(target).bleedStacks.putIfAbsent(attacker, 0);
         int newStacks = (int) Math.min(attacker.getAttributeValue(com.example.cqsarmory.registry.AttributeRegistry.MAX_BLEED_STACKS), DamageData.get(target).bleedStacks.get(attacker) + stacks);
         DamageData.get(target).bleedStacks.put(attacker, newStacks);
-        target.addEffect(new MobEffectInstance(MobEffectRegistry.BLEED, duration, 0, false, false, true));
     }
 
     public static ItemStack getAttackingWeaponItem(LivingEntity attacker, DamageSource source) {

@@ -24,7 +24,10 @@ public class ArcaneQuiver extends SimpleDescriptiveQuiver {
 
     @Override
     public AbilityArrow getCustomProjectile(Projectile arrow, Player shooter, float arrowDmg) {
-        float originalDistance = 64 * AbilityData.get(shooter).bowVelocity;//if base changes, update barrage spell
+        float originalDistance = 64;//if base changes, update barrage spell
+        boolean shotBySkill = arrow instanceof AbilityArrow;
+        boolean fullyDrawn = arrow instanceof AbstractArrow abstractArrow && abstractArrow.isCritArrow();
+        if (!shotBySkill && !fullyDrawn) originalDistance *= AbilityData.get(shooter).bowVelocity;
         var hitResult = CQRaycaster.begin(arrow.level(), shooter)
                 .range(originalDistance)
                 .checkForBlocks(true)

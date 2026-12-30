@@ -24,13 +24,13 @@ public record ReinforcementCurse() implements EnchantmentEntityEffect {
         Mob mob;
 
 
-        if (choice > 0.2) {
+        if (choice < 0.2) {
             mob = new Zombie(level);
-        } else if (choice > 0.4) {
+        } else if (choice < 0.4) {
             mob = new Skeleton(EntityType.SKELETON, level);
-        } else if (choice > 0.6) {
+        } else if (choice < 0.6) {
             mob = new Silverfish(EntityType.SILVERFISH, level);
-        } else if (choice > 0.8) {
+        } else if (choice < 0.8) {
             mob = new Slime(EntityType.SLIME, level);
         } else {
             mob = new Spider(EntityType.SPIDER, level);

@@ -12,6 +12,9 @@
   "item.cqs_armory.flashguard": "Flashguard",
   "item.cqs_armory.winglash": "Winglash",
   "itemGroup.cqs_armory": "CQ's Armory",
+
+  "key.cqs_armory.group_1": "CQ's Armory",
+  "key.cqs_armory.activate_aoe": "Activate Mage AOE",
   "item.cqs_armory.lemon_shield": "Lemon Shield",
   "item.cqs_armory.soul_sucker": "Soul Sucker",
 
@@ -103,7 +106,7 @@
 
   "effect.cqs_armory.speed_steal": "Speed Steal",
   "effect.cqs_armory.speed_stolen": "Speed Stolen",
-  "effect.cqs_armory.absorbing_rupture": "Aborsbing Rupture",
+  "effect.cqs_armory.absorbing_rupture": "Absorbing Rupture",
   "effect.cqs_armory.stunned": "Stunned",
   "effect.cqs_armory.berserk": "Berserk",
   "effect.cqs_armory.skewer": "Skewer",
@@ -207,6 +210,10 @@
   "death.attack.cqs_armory.stun.item": "%1$s was killed by %2$s using %3$s",
   "death.attack.cqs_armory.rupture": "%1$s was killed by %2$s",
   "death.attack.cqs_armory.rupture.item": "%1$s was killed by %2$s using %3$s",
+  "death.attack.cqs_armory.execute": "%1$s was killed by %2$s",
+  "death.attack.cqs_armory.execute.item": "%1$s was killed by %2$s using %3$s",
+  "death.attack.cqs_armory.leap": "%1$s was killed by %2$s",
+  "death.attack.cqs_armory.leap.item": "%1$s was killed by %2$s using %3$s",
   "death.attack.cqs_armory.berserk": "%1$s was killed by %2$s",
   "death.attack.cqs_armory.berserk.item": "%1$s was killed by %2$s using %3$s",
   "death.attack.cqs_armory.reap": "%1$s was killed by %2$s",

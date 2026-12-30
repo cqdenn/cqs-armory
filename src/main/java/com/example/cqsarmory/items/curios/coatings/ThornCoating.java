@@ -13,7 +13,7 @@ public class ThornCoating extends OnBlockCoating {
 
     @Override
     public void doOnBlockEffect(Player blocker, Entity directEntity, Entity causingEntity, float hitDamage, int blockLength, boolean isPerfect) {
-        if (isPerfect) {
+        if (isPerfect && causingEntity != null) {
             float damage = (float) blocker.getAttributeValue(Attributes.ATTACK_DAMAGE);
             DamageSource damageSource = blocker.level().damageSources().mobAttack(blocker);
             causingEntity.hurt(damageSource, damage);

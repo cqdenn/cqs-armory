@@ -2,6 +2,7 @@ package com.example.cqsarmory.data.entity.ability;
 
 import com.example.cqsarmory.data.AbilityData;
 import com.example.cqsarmory.registry.EntityRegistry;
+import com.example.cqsarmory.utils.CQtils;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
@@ -142,7 +143,7 @@ public class AnvilProjectile extends AbilityArrow{
         float radius = (float) Math.min(1 + 0.5 * this.blocksFallen, 4);
         int hits = 0;
         for (LivingEntity livingentity : level.getEntitiesOfClass(LivingEntity.class, new AABB(hitPos.subtract(radius, radius, radius), hitPos.add(radius, radius, radius)))) {
-            if (livingentity != getOwner() && livingentity.isAlive() && livingentity.isPickable() && Utils.hasLineOfSight(level, hitPos, livingentity.getBoundingBox().getCenter(), true)) {
+            if (livingentity != getOwner() && !CQtils.isFriendlyFireBetween(getOwner(), livingentity) && livingentity.isAlive() && livingentity.isPickable() && Utils.hasLineOfSight(level, hitPos, livingentity.getBoundingBox().getCenter(), true)) {
                 DamageSources.applyDamage(livingentity, damage, new DamageSource(damageSources().damageTypes.getHolder(DamageTypes.FALLING_ANVIL).get(), this, this.getOwner()));
                 hits++;
             }

@@ -57,7 +57,7 @@ public class LeapEffect extends NonCurableEffect {
 
             for (Entity target : entities) {
                 if (target instanceof LivingEntity) {
-                    if (!(target == livingEntity)) {
+                    if (!CQtils.isFriendlyFireBetween(livingEntity, target)) {
                         float damage = (float) getDamage(target, livingEntity);
                         if (target.hurt(damageSource, damage)) {
                             if (livingEntity instanceof Player && !livingEntity.level().isClientSide) {

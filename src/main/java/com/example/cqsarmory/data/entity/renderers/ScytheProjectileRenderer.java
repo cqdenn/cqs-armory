@@ -44,6 +44,7 @@ public class ScytheProjectileRenderer extends EntityRenderer<ScytheProjectile> {
         Vec3 start = projOld.add(entity.position().subtract(projOld).scale(partialTick));
 
         Entity caster = entity.getOwner();
+        if (caster == null) return;
         Vec3 casterOld = new Vec3(caster.xo, caster.yo + 1, caster.zo);
         Vec3 to = casterOld.add(caster.position().add(0, 1, 0).subtract(casterOld).scale(partialTick));
 

@@ -111,7 +111,7 @@ public class SpinSpell extends AbstractSpell {
         ItemStack weaponItem = castContext.getCastSource().isFromSlot(EquipmentSlot.OFFHAND) ? entity.getOffhandItem() : entity.getMainHandItem();
 
         for (Entity target : entities) {
-            if (!CQtils.isFriendlyFireBetween(entity, target) && !entity.isSpectator() && Utils.hasLineOfSight(target.level(), entity.position(), target.getBoundingBox().getCenter(), true)) {
+            if (target.isAttackable() && !CQtils.isFriendlyFireBetween(entity, target) && !entity.isSpectator() && Utils.hasLineOfSight(target.level(), entity.position(), target.getBoundingBox().getCenter(), true)) {
                 float damage = (float) getDamage(target, entity, weaponItem, castContext.getSkillLevel());
                 if (target.hurt(damageSource, damage)) {
                     EnchantmentHelper.doPostAttackEffects((ServerLevel) level, target, damageSource);

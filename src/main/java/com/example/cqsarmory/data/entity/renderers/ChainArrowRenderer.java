@@ -79,6 +79,7 @@ public class ChainArrowRenderer<T extends AbilityArrow> extends ArrowRenderer<T>
         Vec3 start = projOld.add(entity.position().subtract(projOld).scale(partialTicks));
 
         Entity caster = entity.getOwner();
+        if (caster == null) return;
         Vec3 casterOld = new Vec3(caster.xo, caster.yo + 1, caster.zo);
         Vec3 to = casterOld.add(caster.position().add(0, 1, 0).subtract(casterOld).scale(partialTicks));
 

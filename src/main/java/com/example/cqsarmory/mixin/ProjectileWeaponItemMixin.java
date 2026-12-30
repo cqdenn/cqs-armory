@@ -1,6 +1,7 @@
 package com.example.cqsarmory.mixin;
 
 import com.example.cqsarmory.data.AbilityData;
+import com.example.cqsarmory.data.entity.ability.AbilityArrow;
 import com.example.cqsarmory.items.curios.QuiverItem;
 import com.example.cqsarmory.utils.CQtils;
 import io.redspace.bowattributes.registry.BowAttributes;
@@ -45,7 +46,9 @@ public abstract class ProjectileWeaponItemMixin {
                 if (!abstractArrow.isCritArrow()) {
                     damage = damage * AbilityData.get(shooter).bowVelocity;
                 }
-                cir.setReturnValue(quiver.getCustomProjectile(cir.getReturnValue(), player, (float) damage));
+                AbilityArrow projectile = quiver.getCustomProjectile(abstractArrow, player, (float) damage);
+                projectile.setPierceLevel(abstractArrow.getPierceLevel());
+                cir.setReturnValue(projectile);
             }
         }
     }
