@@ -434,7 +434,7 @@ public class ServerEvents {
         SkillcastingData magicData = SkillcastingData.get(entity);
         var damageSource = CQSpellRegistry.RIPOSTE_SPELL.get().getDamageSource(entity.level(), null, entity);
 
-        if (magicData.isCasting() && Objects.equals(magicData.getActiveSkill(), CQSpellRegistry.RIPOSTE_SPELL)) {
+        if (magicData.isCasting() && Objects.equals(magicData.getActiveSkill(), CQSpellRegistry.RIPOSTE_SPELL.get())) {
             if (damage.getDirectEntity() instanceof LivingEntity livingEntity) {
                 int spellLevel = magicData.getActiveCast().context().getSkillLevel();
                 livingEntity.addEffect(new MobEffectInstance(MobEffectRegistry.STUNNED, 40 * spellLevel, 100, false, false, true));
