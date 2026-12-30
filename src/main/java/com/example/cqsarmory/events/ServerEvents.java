@@ -328,7 +328,8 @@ public class ServerEvents {
             if (player.getAttributeValue(AttributeRegistry.LIFE_STEAL) > 0 && (event.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK) || (event.getSource() instanceof SpellDamageSource spellDamageSource && spellDamageSource.spell() == CQSpellRegistry.RUPTURE_SPELL.get()))) { //must be melee, only GS has this attribute so this prevents offhanding with bow
                 double damageRatio = event.getNewDamage() / event.getOriginalDamage();
                 damageRatio = Math.min(1, damageRatio);
-                float heal = (float) (player.getMaxHealth() * damageRatio * player.getAttributeValue(AttributeRegistry.LIFE_STEAL));
+                float attackStrength = event.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK) ? player.getAttackStrengthScale(0.5F) : 1;
+                float heal = (float) (player.getMaxHealth() * damageRatio * attackStrength * player.getAttributeValue(AttributeRegistry.LIFE_STEAL));
                 player.heal(heal);
             }
             //separate from attribute to fix offhand stacking issues
