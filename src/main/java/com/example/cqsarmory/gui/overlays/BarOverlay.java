@@ -47,13 +47,13 @@ public abstract class BarOverlay extends HudOverlay {
         renderBar(guiHelper, player, x, y, XP_IMAGE_WIDTH, 68, 40, 3);
     }
 
-    private void renderBar(GuiGraphics guiHelper, Player player, int x, int y, int imageWidth, int spriteX, int spriteY, int textHeight) {
+    private void renderBar(GuiGraphics guiHelper, Player player, int x, int y, int imageWidth, int spriteX, int spriteY, int textOffsetY) {
         double fill = Math.min(getValue(player) / (double) getMaxValue(player), 1);
         guiHelper.blit(texture, x, y, spriteX, spriteY, imageWidth, IMAGE_HEIGHT);
         guiHelper.blit(texture, x, y, spriteX, spriteY + IMAGE_HEIGHT, (int) (imageWidth * fill), IMAGE_HEIGHT);
 
         if (isTextVisible()) {
-            renderText(guiHelper, player, x, y + textHeight + getTextYOffset(), imageWidth);
+            renderText(guiHelper, player, x, y + textOffsetY + getTextYOffset(), imageWidth);
         }
     }
 

@@ -100,6 +100,7 @@ import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.neoforge.event.entity.living.*;
 import net.neoforged.neoforge.event.entity.player.ArrowLooseEvent;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -527,6 +528,13 @@ public class ServerEvents {
     private static void setShieldDamage(Player player, float shieldDamage) {
         AbilityData.get(player).currentShieldDamage = shieldDamage;
         PacketDistributor.sendToPlayer((ServerPlayer) player, new SyncShieldDamagePacket(shieldDamage));
+    }
+
+    // The client loses its AbilityData when the player changes dimension.
+    @SubscribeEvent
+    public static void resendShieldDamage(PlayerEvent.PlayerChangedDimensionEvent event) {
+        Player player = event.getEntity();
+        setShieldDamage(player, AbilityData.get(player).currentShieldDamage);
     }
 
     @SubscribeEvent
