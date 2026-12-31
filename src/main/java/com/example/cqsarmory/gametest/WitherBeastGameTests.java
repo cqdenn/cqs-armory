@@ -651,7 +651,7 @@ public class WitherBeastGameTests {
         helper.assertTrue(heard.stream().allMatch(one -> one.isAt(1, pitch)), heard + " is not at volume 1 and pitch " + pitch);
     }
 
-    @GameTest(template = "boss_arena", timeoutTicks = 150)
+    @GameTest(batch = "wither_beast_sounds", template = "boss_arena", timeoutTicks = 150)
     public static void stepsSoundWithHisStride(GameTestHelper helper) {
         WitherBeast beast = helper.spawnWithNoFreeWill(EntityRegistry.WITHER_BEAST.get(), 2, 2, 10);
         List<Heard> sounds = recordSounds(helper, beast);
@@ -668,7 +668,7 @@ public class WitherBeastGameTests {
         });
     }
 
-    @GameTest(template = "boss_arena")
+    @GameTest(batch = "wither_beast_sounds", template = "boss_arena")
     public static void casterHasNoSteps(GameTestHelper helper) {
         WitherBeast beast = helper.spawnWithNoFreeWill(EntityRegistry.WITHER_BEAST.get(), 2, 2, 10);
         beast.setStage(Stage.CASTER);
@@ -681,7 +681,7 @@ public class WitherBeastGameTests {
         });
     }
 
-    @GameTest(template = "boss_arena")
+    @GameTest(batch = "wither_beast_sounds", template = "boss_arena")
     public static void ambientSoundsOnlyInTheMech(GameTestHelper helper) {
         WitherBeast beast = spawnBeast(helper);
         List<Heard> sounds = recordSounds(helper, beast);
@@ -755,7 +755,7 @@ public class WitherBeastGameTests {
         });
     }
 
-    @GameTest(template = "boss_arena")
+    @GameTest(batch = "wither_beast_sounds", template = "boss_arena")
     public static void noRoomToRiseNoSound(GameTestHelper helper) {
         WitherBeast beast = spawnBeast(helper);
         List<Heard> sounds = recordSounds(helper, beast);
@@ -769,7 +769,7 @@ public class WitherBeastGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "boss_arena")
+    @GameTest(batch = "wither_beast_sounds", template = "boss_arena")
     public static void pilesSoundAsTheyFormAndRise(GameTestHelper helper) {
         WitherBeast beast = spawnBeast(helper);
         List<Heard> sounds = recordSounds(helper, beast);
