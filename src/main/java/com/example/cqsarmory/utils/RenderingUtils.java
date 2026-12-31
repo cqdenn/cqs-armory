@@ -3,7 +3,7 @@ package com.example.cqsarmory.utils;
 import com.example.cqsarmory.CqsArmory;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.render.SpellRenderingHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;

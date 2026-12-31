@@ -2,14 +2,15 @@ package com.example.cqsarmory.data.entity.living;
 
 import com.example.cqsarmory.CqsArmory;
 import com.example.cqsarmory.data.entity.goals.DwarfMeleeAttackGoal;
+import com.example.cqsarmory.data.entity.goals.DwarfWizardAttackGoal;
 import com.example.cqsarmory.items.MagicStaffItem;
 import com.example.cqsarmory.items.weapons.GreataxeItem;
 import com.example.cqsarmory.registry.CQSpellRegistry;
 import com.example.cqsarmory.registry.EntityRegistry;
 import com.example.cqsarmory.registry.SoundRegistry;
 import io.redspace.bowattributes.registry.BowAttributes;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.NeutralWizard;
 import io.redspace.ironsspellbooks.entity.mobs.goals.PatrolNearLocationGoal;
 import io.redspace.ironsspellbooks.entity.mobs.goals.WizardAttackGoal;
@@ -49,7 +50,7 @@ import java.util.Optional;
 public class Dwarf extends NeutralWizard implements IAnimatedAttacker {
 
     public static final ResourceLocation modelResource = ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "geo/dwarf.geo.json");
-    private final WizardAttackGoal bowGoal = new WizardAttackGoal(this, 1.1f, 20, 60)
+    private final WizardAttackGoal bowGoal = new DwarfWizardAttackGoal(this)
             .setSpells(
                     List.of(CQSpellRegistry.RAPID_FIRE_SPELL.get(), CQSpellRegistry.PIERCING_ARROW_SPELL.get(), CQSpellRegistry.BARRAGE_SPELL.get()),
                     List.of(),
@@ -59,7 +60,7 @@ public class Dwarf extends NeutralWizard implements IAnimatedAttacker {
             .setSpellQuality(0.5f, 0.5f)
             .setDrinksPotions();
     private final WizardAttackGoal meleeGoal = new DwarfMeleeAttackGoal(this);
-    private final WizardAttackGoal magicGoal = new WizardAttackGoal(this, 1.1f, 20, 60)
+    private final WizardAttackGoal magicGoal = new DwarfWizardAttackGoal(this)
             .setSpells(
                     List.of(SpellRegistry.FIREBOLT_SPELL.get(), SpellRegistry.BALL_LIGHTNING_SPELL.get(), SpellRegistry.ICICLE_SPELL.get()),
                     List.of(SpellRegistry.GUST_SPELL.get(), SpellRegistry.INVISIBILITY_SPELL.get()),

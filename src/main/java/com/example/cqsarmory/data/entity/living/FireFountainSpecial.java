@@ -1,6 +1,6 @@
 package com.example.cqsarmory.data.entity.living;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import io.redspace.skillcasting.relation.Allyship;
 import io.redspace.skillcasting.util.SkillcastingUtils;

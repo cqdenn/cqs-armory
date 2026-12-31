@@ -5,7 +5,7 @@ import com.example.cqsarmory.data.entity.goals.WitherBeastCasterGoal;
 import com.example.cqsarmory.data.entity.goals.WitherBeastMechAttackGoal;
 import com.example.cqsarmory.registry.EntityRegistry;
 import com.example.cqsarmory.registry.MobEffectRegistry;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
+import io.redspace.ironsspellbooks.registries.AttributeRegistry;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.AbstractSpellCastingMob;
 import io.redspace.skillcasting.animation.AnimationHolder;
 import io.redspace.skillcasting.animation.IAnimatedAttacker;

@@ -1,8 +1,8 @@
 package com.example.cqsarmory.items.weapons;
 
 import com.example.cqsarmory.data.AbilityData;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.SpellDamageSource;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.spells.SpellDamageSource;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import net.minecraft.sounds.SoundSource;

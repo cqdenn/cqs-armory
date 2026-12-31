@@ -3,7 +3,7 @@ package com.example.cqsarmory.items.curios;
 import io.redspace.ironsspellbooks.item.curios.CurioBaseItem;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
 import io.redspace.ironsspellbooks.item.spell_containers.ImbuedContainer;
-import io.redspace.skillcasting.data.skill.SkillData;
+import io.redspace.skillcasting.skill.SkillData;
 
 public class CoatingBaseItem extends CurioBaseItem  {
 

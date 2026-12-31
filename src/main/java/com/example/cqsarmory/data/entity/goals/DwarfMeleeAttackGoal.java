@@ -3,12 +3,12 @@ package com.example.cqsarmory.data.entity.goals;
 import com.example.cqsarmory.data.entity.living.Dwarf;
 import com.example.cqsarmory.registry.CQSpellRegistry;
 import com.example.cqsarmory.registry.ItemRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.GenericAnimatedWarlockAttackGoal;
 import io.redspace.skillcasting.animation.AttackAnimationData;
 import io.redspace.skillcasting.animation.AttackKeyframe;
-import io.redspace.skillcasting.data.SkillcastingData;
-import io.redspace.skillcasting.data.skill.SkillData;
+import io.redspace.skillcasting.cast.SkillcastingData;
+import io.redspace.skillcasting.skill.SkillData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
 

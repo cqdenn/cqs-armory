@@ -1,7 +1,7 @@
 package com.example.cqsarmory.items.weapons;
 
 import com.example.cqsarmory.items.ExtendedWeaponItem;
-import io.redspace.skillcasting.data.skill.SkillData;
+import io.redspace.skillcasting.skill.SkillData;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;

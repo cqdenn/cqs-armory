@@ -5,7 +5,7 @@ import com.example.cqsarmory.data.AbilityData;
 import com.example.cqsarmory.items.curios.OnHitBooster;
 import com.example.cqsarmory.network.SyncElementalistStacksPacket;
 import com.example.cqsarmory.registry.MobEffectRegistry;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
+import io.redspace.ironsspellbooks.registries.AttributeRegistry;
 import io.redspace.ironsspellbooks.damage.ISSDamageTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;

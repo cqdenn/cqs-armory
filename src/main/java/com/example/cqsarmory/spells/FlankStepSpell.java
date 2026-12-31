@@ -1,16 +1,16 @@
 package com.example.cqsarmory.spells;
 
 import com.example.cqsarmory.registry.CQSchoolRegistry;
-import io.redspace.ironsspellbooks.api.config.DefaultConfig;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.SpellRarity;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.SpellRarity;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
-import io.redspace.skillcasting.data.CastContext;
-import io.redspace.skillcasting.data.PlayableSound;
-import io.redspace.skillcasting.data.cast.CastType;
-import io.redspace.skillcasting.data.cast.PositionAnchor;
-import io.redspace.skillcasting.data.component.TargetedEntitiesData;
+import io.redspace.skillcasting.cast.CastContext;
+import io.redspace.skillcasting.skill.PlayableSound;
+import io.redspace.skillcasting.cast.CastType;
+import io.redspace.skillcasting.cast.PositionAnchor;
+import io.redspace.skillcasting.component.TargetedEntitiesData;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.skillcasting.util.RaycastBuilder;
 import io.redspace.skillcasting.util.SkillcastingUtils;
@@ -104,7 +104,7 @@ public class FlankStepSpell extends AbstractSpell {
             }
         }
         if (entity instanceof ServerPlayer serverPlayer) {
-            serverPlayer.connection.send(new ClientboundSetActionBarTextPacket(Component.translatable("ui.irons_spellbooks.cast_error_target").withStyle(ChatFormatting.RED)));
+            serverPlayer.connection.send(new ClientboundSetActionBarTextPacket(Component.translatable("ui.skillcasting.cast_error_target").withStyle(ChatFormatting.RED)));
         }
         return false;
     }

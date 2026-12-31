@@ -2,11 +2,11 @@ package com.example.cqsarmory.data.entity.goals;
 
 import com.example.cqsarmory.registry.CQSpellRegistry;
 import com.example.cqsarmory.utils.CQSkillContainerUtils;
-import io.redspace.skillcasting.data.AbstractSkill;
-import io.redspace.skillcasting.data.skill.SkillData;
-import io.redspace.skillcasting.data.skill.SkillSlot;
+import io.redspace.skillcasting.cast.SkillcastingManager;
+import io.redspace.skillcasting.skill.AbstractSkill;
+import io.redspace.skillcasting.skill.SkillData;
+import io.redspace.skillcasting.container.SkillSlot;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
-import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
@@ -44,7 +44,7 @@ public final class WeaponSkills {
 
     public static boolean cast(Mob mob, LivingEntity target, SkillData skill, int cooldownTicks) {
         mob.lookAt(target, 360, 360);
-        return SkillcastingUtils.initiateMobCast(mob, skill.getHolder(), skill.getLevel(), context -> {
+        return SkillcastingManager.initiateMobCast(mob, skill.getHolder(), skill.getLevel(), context -> {
             // spells ignore cooldowns when a mob casts them
             context.remove(SkillcastingComponentTypes.IGNORE_COOLDOWN);
             context.set(SkillcastingComponentTypes.COOLDOWN_TICKS, cooldownTicks);

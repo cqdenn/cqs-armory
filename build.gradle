@@ -96,7 +96,7 @@ runs {
     // By default, the server will crash when no gametests are provided.
     // The gametest system is also enabled by default for other run configs under the /test command.
     gameTestServer {
-        systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
     }
 
     data {
@@ -128,8 +128,9 @@ dependencies {
     // For all intends and purposes: You can treat this dependency as if it is a normal library you would use.
     implementation "net.neoforged:neoforge:${neo_version}"
     implementation "net.neoforged:neoforge:${neo_version}"
-    implementation "io.redspace:irons_spellbooks:1.21.1-4.0.0-20261216.053513-13"
-    implementation "io.redspace:irons_lib:1.21.1-2.3.0"
+    implementation "io.redspace:irons_spellbooks:1.21.1-4.0.1"
+    implementation "io.redspace:skillcasting:1.21.1-1.0.1"
+    implementation "io.redspace:irons_lib:1.21.1-2.5.0"
     implementation "software.bernie.geckolib:geckolib-neoforge-1.21.1:4.7.5.1"
     implementation "curse.maven:playeranimator-658587:7389814"
     implementation "top.theillusivec4.curios:curios-neoforge:9.2.2+${minecraft_version}"

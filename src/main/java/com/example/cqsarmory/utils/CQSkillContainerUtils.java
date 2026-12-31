@@ -1,16 +1,15 @@
 package com.example.cqsarmory.utils;
 
 import com.example.cqsarmory.registry.CQComponentRegistry;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.util.TooltipsUtils;
-import io.redspace.skillcasting.api.event.GatherSkillSelectionEvent;
-import io.redspace.skillcasting.data.selection.SkillSelectionPriority;
-import io.redspace.skillcasting.data.SkillcastingData;
-import io.redspace.skillcasting.data.cast.CastSource;
-import io.redspace.skillcasting.data.skill.ISkillContainer;
-import io.redspace.skillcasting.data.skill.SkillData;
-import io.redspace.skillcasting.data.skill.SkillSlot;
-import io.redspace.skillcasting.network.SkillcastingNetwork;
+import io.redspace.skillcasting.event.GatherSkillSelectionEvent;
+import io.redspace.skillcasting.selection.SkillSelectionPriority;
+import io.redspace.skillcasting.cast.CastSource;
+import io.redspace.skillcasting.cast.SkillcastingManager;
+import io.redspace.skillcasting.container.ISkillContainer;
+import io.redspace.skillcasting.skill.SkillData;
+import io.redspace.skillcasting.container.SkillSlot;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -102,8 +101,7 @@ public class CQSkillContainerUtils {
             return;
         }
         if (has(event.getFrom()) || has(event.getTo())) {
-            SkillcastingData.get(player).selectionManager().refresh(player);
-            SkillcastingNetwork.syncSelection(player, SkillcastingData.get(player));
+            SkillcastingManager.refreshSelection(player);
         }
     }
 

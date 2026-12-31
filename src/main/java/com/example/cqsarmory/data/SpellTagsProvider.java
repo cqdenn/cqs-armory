@@ -2,8 +2,8 @@ package com.example.cqsarmory.data;
 
 import com.example.cqsarmory.CqsArmory;
 import com.example.cqsarmory.registry.Tags;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.skillcasting.data.AbstractSkill;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.skillcasting.skill.AbstractSkill;
 import io.redspace.skillcasting.registry.SkillcastingRegistries;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;

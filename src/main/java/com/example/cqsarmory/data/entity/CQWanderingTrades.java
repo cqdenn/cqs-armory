@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import static io.redspace.ironsspellbooks.api.util.Utils.random;
+import static io.redspace.ironsspellbooks.util.Utils.random;
 
 @EventBusSubscriber
 public class CQWanderingTrades {

@@ -1,7 +1,7 @@
 package com.example.cqsarmory.api;
 
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.skillcasting.data.skill.SkillData;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.skillcasting.skill.SkillData;
 
 import java.util.function.Supplier;
 

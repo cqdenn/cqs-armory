@@ -1,7 +1,7 @@
 package com.example.cqsarmory.data.entity.living;
 
 import io.redspace.ironsspellbooks.entity.spells.magma_ball.FireField;
-import io.redspace.skillcasting.data.PlayableSound;
+import io.redspace.skillcasting.skill.PlayableSound;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;

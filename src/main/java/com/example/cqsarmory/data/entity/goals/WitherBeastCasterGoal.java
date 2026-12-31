@@ -2,11 +2,11 @@ package com.example.cqsarmory.data.entity.goals;
 
 import com.example.cqsarmory.data.entity.living.WitherBeast;
 import com.example.cqsarmory.data.entity.living.WitherBeast.Stage;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.entity.mobs.goals.WizardAttackGoal;
-import io.redspace.skillcasting.data.AbstractSkill;
+import io.redspace.skillcasting.skill.AbstractSkill;
 import io.redspace.skillcasting.registry.SkillRegistry;
-import io.redspace.skillcasting.util.SkillcastingUtils;
+import io.redspace.skillcasting.cast.SkillcastingManager;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
@@ -158,7 +158,7 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
     }
 
     private void strike() {
-        SkillcastingUtils.initiateMobCast(mob, SkillRegistry.holder(casts.remove().get()), SPELL_LEVEL, null);
+        SkillcastingManager.initiateMobCast(mob, SkillRegistry.holder(casts.remove().get()), SPELL_LEVEL, null);
         if (casts.isEmpty()) {
             closestDistance = 0;
             nextCastTick = mob.tickCount + mob.getRandom().nextIntBetweenInclusive(MIN_PAUSE_TICKS, MAX_PAUSE_TICKS);

@@ -1,6 +1,6 @@
 package com.example.cqsarmory.mixin;
 
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.fire_arrow.FireArrowProjectile;
 import io.redspace.ironsspellbooks.entity.spells.magma_ball.FireField;
 import net.minecraft.world.level.Level;

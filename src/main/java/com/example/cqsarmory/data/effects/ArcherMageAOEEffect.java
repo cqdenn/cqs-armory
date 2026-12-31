@@ -2,7 +2,7 @@ package com.example.cqsarmory.data.effects;
 
 import com.example.cqsarmory.registry.AttributeRegistry;
 import io.redspace.bowattributes.registry.BowAttributes;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.entity.spells.small_magic_arrow.SmallMagicArrow;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
@@ -34,7 +34,7 @@ public class ArcherMageAOEEffect extends NonCurableEffect {
             arrow.setPos(spawn);
             arrow.shoot(dir.x, dir.y, dir.z, 1f, 0f);
             arrow.setOwner(livingEntity);
-            arrow.setDamage((float) Math.max(10, livingEntity.getAttributeValue(BowAttributes.ARROW_DAMAGE) * livingEntity.getAttributeValue(io.redspace.ironsspellbooks.api.registry.AttributeRegistry.SPELL_POWER)));
+            arrow.setDamage((float) Math.max(10, livingEntity.getAttributeValue(BowAttributes.ARROW_DAMAGE) * livingEntity.getAttributeValue(io.redspace.ironsspellbooks.registries.AttributeRegistry.SPELL_POWER)));
             arrow.setPierceLevel((int) livingEntity.getAttributeValue(AttributeRegistry.ARROW_PIERCING));
             level.addFreshEntity(arrow);
             dir = dir.yRot(degPerArrow * Mth.DEG_TO_RAD);

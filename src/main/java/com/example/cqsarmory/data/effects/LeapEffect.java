@@ -8,7 +8,7 @@ import com.example.cqsarmory.registry.CQSpellRegistry;
 import com.example.cqsarmory.registry.MobEffectRegistry;
 import com.example.cqsarmory.spells.LeapSpell;
 import io.redspace.ironsspellbooks.entity.spells.EarthquakeAoe;
-import io.redspace.skillcasting.data.selection.SkillSelectionManager;
+import io.redspace.skillcasting.selection.SkillSelectionManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectCategory;

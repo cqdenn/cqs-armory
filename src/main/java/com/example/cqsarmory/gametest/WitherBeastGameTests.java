@@ -16,13 +16,13 @@ import com.example.cqsarmory.registry.EntityRegistry;
 import com.example.cqsarmory.registry.ItemRegistry;
 import com.example.cqsarmory.registry.MobEffectRegistry;
 import com.mojang.authlib.GameProfile;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.CameraShakeData;
-import io.redspace.ironsspellbooks.api.util.CameraShakeManager;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.data.CameraShakeData;
+import io.redspace.ironsspellbooks.data.CameraShakeManager;
 import io.redspace.ironsspellbooks.entity.spells.blood_slash.BloodSlashProjectile;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
-import io.redspace.skillcasting.api.event.SkillCastEvent;
-import io.redspace.skillcasting.data.AbstractSkill;
+import io.redspace.skillcasting.event.SkillCastEvent;
+import io.redspace.skillcasting.skill.AbstractSkill;
 import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -100,9 +100,9 @@ import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
-import static io.redspace.ironsspellbooks.api.registry.AttributeRegistry.BLOOD_SPELL_POWER;
-import static io.redspace.ironsspellbooks.api.registry.AttributeRegistry.EVOCATION_SPELL_POWER;
-import static io.redspace.ironsspellbooks.api.registry.AttributeRegistry.SPELL_POWER;
+import static io.redspace.ironsspellbooks.registries.AttributeRegistry.BLOOD_SPELL_POWER;
+import static io.redspace.ironsspellbooks.registries.AttributeRegistry.EVOCATION_SPELL_POWER;
+import static io.redspace.ironsspellbooks.registries.AttributeRegistry.SPELL_POWER;
 
 @GameTestHolder(CqsArmory.MODID)
 @PrefixGameTestTemplate(false)
