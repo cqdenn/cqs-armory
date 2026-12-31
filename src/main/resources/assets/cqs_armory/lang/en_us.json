@@ -63,6 +63,10 @@
   "entity.cqs_armory.scorched_blaze_rod": "Scorched Blaze Rod",
   "entity.cqs_armory.scorched_blaze_fire_trail": "Scorched Blaze Fire Trail",
   "entity.cqs_armory.scorched_blaze.boss_bar": "Scorched Blaze - %s%% Damage Reduction",
+  "entity.cqs_armory.wither_beast": "Withered Beast",
+  "entity.cqs_armory.wither_beast_bone_pile": "Bone Pile",
+  "entity.cqs_armory.wither_beast_rib": "Withered Rib",
+  "entity.cqs_armory.wither_beast_skeleton": "Withered Skeleton",
 
   "ui.cqs_armory.weapon_damage": "%s%% Weapon Damage",
   "ui.cqs_armory.stun_duration": "%s Stun Duration",

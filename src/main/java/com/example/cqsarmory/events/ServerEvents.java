@@ -14,6 +14,11 @@ import com.example.cqsarmory.data.entity.living.Loglin;
 import com.example.cqsarmory.data.entity.living.PhantomPhantom;
 import com.example.cqsarmory.data.entity.living.ScorchedBlaze;
 import com.example.cqsarmory.data.entity.living.ScorchedBlazeRod;
+import com.example.cqsarmory.data.entity.living.WitherBeast;
+import com.example.cqsarmory.data.entity.living.WitherBeastBonePile;
+import com.example.cqsarmory.data.entity.living.WitherBeastBones;
+import com.example.cqsarmory.data.entity.living.WitherBeastRib;
+import com.example.cqsarmory.data.entity.living.WitherBeastSkeleton;
 import com.example.cqsarmory.items.curios.OnBlockCoating;
 import com.example.cqsarmory.items.curios.OnHitBooster;
 import com.example.cqsarmory.items.curios.OnHitCoating;
@@ -130,6 +135,16 @@ public class ServerEvents {
                 volcanoExplosion.setOwner(volcanoExplosion1.getOwner());
             }
         }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void soulsFeedWitherBeasts(LivingDeathEvent event) {
+        LivingEntity dead = event.getEntity();
+        if (dead.level().isClientSide || dead instanceof WitherBeastBones) {
+            return;
+        }
+        dead.level().getEntitiesOfClass(WitherBeast.class, dead.getBoundingBox().inflate(WitherBeast.SOUL_RANGE), beast -> beast.distanceTo(dead) <= WitherBeast.SOUL_RANGE)
+                .forEach(beast -> beast.takeSoul(dead));
     }
 
     @SubscribeEvent
@@ -1041,7 +1056,7 @@ public class ServerEvents {
     public static void backstabDamage(LivingIncomingDamageEvent event) {
         LivingEntity target = event.getEntity();
         Entity entity = event.getSource().getEntity();
-        if (entity instanceof Player attacker && event.getSource().is(Tags.DamageTypes.CAUSES_RAGE_GAIN) && !(target instanceof ScorchedBlazeRod)) {
+        if (entity instanceof Player attacker && event.getSource().is(Tags.DamageTypes.CAUSES_RAGE_GAIN) && !(target instanceof ScorchedBlazeRod || target instanceof WitherBeastBones)) {
             float multiplier = (float) attacker.getAttributeValue(AttributeRegistry.BACKSTAB_DAMAGE);
             Vec3 forward = target.getLookAngle();
             Vec3 toAttacker = attacker.position().subtract(target.position()).normalize();
@@ -1416,6 +1431,10 @@ public class ServerEvents {
         event.put(EntityRegistry.LOGLIN.get(), Loglin.createAttributes().build());
         event.put(EntityRegistry.SCORCHED_BLAZE.get(), ScorchedBlaze.prepareAttributes().build());
         event.put(EntityRegistry.SCORCHED_BLAZE_ROD.get(), ScorchedBlazeRod.prepareAttributes().build());
+        event.put(EntityRegistry.WITHER_BEAST.get(), WitherBeast.prepareAttributes().build());
+        event.put(EntityRegistry.WITHER_BEAST_BONE_PILE.get(), WitherBeastBonePile.prepareAttributes().build());
+        event.put(EntityRegistry.WITHER_BEAST_RIB.get(), WitherBeastRib.prepareAttributes().build());
+        event.put(EntityRegistry.WITHER_BEAST_SKELETON.get(), WitherBeastSkeleton.prepareAttributes().build());
     }
 
     @SubscribeEvent

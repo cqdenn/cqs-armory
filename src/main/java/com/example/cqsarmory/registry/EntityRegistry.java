@@ -8,6 +8,10 @@ import com.example.cqsarmory.data.entity.living.PhantomPhantom;
 import com.example.cqsarmory.data.entity.living.ScorchedBlaze;
 import com.example.cqsarmory.data.entity.living.ScorchedBlazeFireTrail;
 import com.example.cqsarmory.data.entity.living.ScorchedBlazeRod;
+import com.example.cqsarmory.data.entity.living.WitherBeast;
+import com.example.cqsarmory.data.entity.living.WitherBeastBonePile;
+import com.example.cqsarmory.data.entity.living.WitherBeastRib;
+import com.example.cqsarmory.data.entity.living.WitherBeastSkeleton;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
@@ -274,4 +278,34 @@ public class EntityRegistry {
                     .noSummon()
                     .clientTrackingRange(64)
                     .build(ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "scorched_blaze_fire_trail").toString()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<WitherBeast>> WITHER_BEAST =
+            ENTITIES.register("wither_beast", () -> EntityType.Builder.<WitherBeast>of(WitherBeast::new, MobCategory.MONSTER)
+                    .sized(2.5f, 4.8f)
+                    .fireImmune()
+                    .clientTrackingRange(64)
+                    .updateInterval(1)
+                    .build(ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "wither_beast").toString()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<WitherBeastBonePile>> WITHER_BEAST_BONE_PILE =
+            ENTITIES.register("wither_beast_bone_pile", () -> EntityType.Builder.<WitherBeastBonePile>of(WitherBeastBonePile::new, MobCategory.MISC)
+                    .sized(1.25f, 0.75f)
+                    .noSummon()
+                    .clientTrackingRange(64)
+                    .build(ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "wither_beast_bone_pile").toString()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<WitherBeastRib>> WITHER_BEAST_RIB =
+            ENTITIES.register("wither_beast_rib", () -> EntityType.Builder.<WitherBeastRib>of(WitherBeastRib::new, MobCategory.MISC)
+                    .sized(1.1f, 1.6f)
+                    .noSummon()
+                    .clientTrackingRange(64)
+                    .updateInterval(1)
+                    .build(ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "wither_beast_rib").toString()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<WitherBeastSkeleton>> WITHER_BEAST_SKELETON =
+            ENTITIES.register("wither_beast_skeleton", () -> EntityType.Builder.<WitherBeastSkeleton>of(WitherBeastSkeleton::new, MobCategory.MONSTER)
+                    .sized(0.7f, 2.4f)
+                    .fireImmune()
+                    .clientTrackingRange(64)
+                    .build(ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "wither_beast_skeleton").toString()));
 }

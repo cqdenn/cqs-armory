@@ -11,6 +11,8 @@ import io.redspace.skillcasting.cooldown.CooldownInstance;
 import io.redspace.skillcasting.data.AbstractSkill;
 import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.data.SkillcastingData;
+import io.redspace.skillcasting.data.skill.ISkillContainer;
+import io.redspace.skillcasting.data.skill.SkillData;
 import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -255,6 +257,18 @@ public class DwarfGameTests {
             helper.assertFalse(levels.isEmpty(), "dwarf casts");
             helper.assertValueEqual(levels.get(0), 2, "skill level");
         });
+    }
+
+    @GameTest(batch = "dwarf", template = "boss_arena", timeoutTicks = 310)
+    public static void castsEverySkillOfItsWeapon(GameTestHelper helper) {
+        Dwarf dwarf = spawnDwarf(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.warhammer().asItem(), 8);
+        CQSkillContainerUtils.set(dwarf.getMainHandItem(), ISkillContainer.create(false,
+                new SkillData(CQSpellRegistry.STUN_SPELL, 1), new SkillData(CQSpellRegistry.SPIN_SPELL, 1)));
+        dwarf.setTarget(spawnGolem(helper, 10));
+        holdSkill(dwarf, CQSpellRegistry.LEAP_SPELL.get());
+        Set<AbstractSkill> skills = new HashSet<>();
+        onCastStart(dwarf, context -> skills.add(context.skill().value()));
+        helper.succeedWhen(() -> helper.assertValueEqual(skills, Set.of(CQSpellRegistry.STUN_SPELL.get(), CQSpellRegistry.SPIN_SPELL.get()), "skills cast"));
     }
 
     @GameTest(batch = "dwarf", template = "boss_arena")

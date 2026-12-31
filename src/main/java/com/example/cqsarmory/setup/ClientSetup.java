@@ -135,6 +135,10 @@ public class ClientSetup {
         event.registerEntityRenderer(EntityRegistry.SCORCHED_BLAZE.get(), ScorchedBlazeRenderer::new);
         event.registerEntityRenderer(EntityRegistry.SCORCHED_BLAZE_ROD.get(), ScorchedBlazeRodRenderer::new);
         event.registerEntityRenderer(EntityRegistry.SCORCHED_BLAZE_FIRE_TRAIL.get(), NoopRenderer::new);
+        event.registerEntityRenderer(EntityRegistry.WITHER_BEAST.get(), WitherBeastRenderer::new);
+        event.registerEntityRenderer(EntityRegistry.WITHER_BEAST_BONE_PILE.get(), WitherBeastBonePileRenderer::new);
+        event.registerEntityRenderer(EntityRegistry.WITHER_BEAST_RIB.get(), WitherBeastRibRenderer::new);
+        event.registerEntityRenderer(EntityRegistry.WITHER_BEAST_SKELETON.get(), WitherBeastSkeletonRenderer::new);
     }
 
     @SubscribeEvent

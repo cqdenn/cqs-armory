@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "cqs_armory:phantom_phantom"
+    "cqs_armory:phantom_phantom",
+    "cqs_armory:wither_beast",
+    "cqs_armory:wither_beast_skeleton"
   ]
 }

@@ -1225,12 +1225,12 @@ public class ScorchedBlazeGameTests {
             ItemTags.create(ResourceLocation.fromNamespaceAndPath("curios", "quiver")),
             ItemTags.create(ResourceLocation.fromNamespaceAndPath("curios", "brand")));
 
-    private static LootTable lootTable(GameTestHelper helper, String path) {
+    static LootTable lootTable(GameTestHelper helper, String path) {
         return helper.getLevel().getServer().reloadableRegistries().getLootTable(
                 ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, path)));
     }
 
-    private static int countCurios(List<ItemStack> drops) {
+    static int countCurios(List<ItemStack> drops) {
         return (int) drops.stream().filter(stack -> CURIO_TAGS.stream().anyMatch(stack::is)).count();
     }
 
