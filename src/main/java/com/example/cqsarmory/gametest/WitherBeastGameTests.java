@@ -45,6 +45,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.IronGolem;
@@ -82,6 +83,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IntSummaryStatistics;
@@ -90,9 +92,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import static io.redspace.ironsspellbooks.api.registry.AttributeRegistry.BLOOD_SPELL_POWER;
@@ -427,6 +432,8 @@ public class WitherBeastGameTests {
             Attack.LEAPING_STRIKE, Map.of(28, 20f)
     );
 
+    private static final Set<Attack> IN_REACH = EnumSet.complementOf(EnumSet.of(Attack.LEAPING_STRIKE));
+
     private record Swing(Attack attack, int start, Map<Integer, Float> hits, Set<LivingEntity> victims) {
         int end() {
             return start + attack.animation.lengthInTicks;
@@ -529,7 +536,7 @@ public class WitherBeastGameTests {
                     helper.assertValueEqual(swing.hits, DAMAGE_BY_TICK.get(swing.attack), "damage by tick of " + swing.attack);
                 }
             }
-            helper.assertValueEqual(seen, Set.of(Attack.values()), "attacks seen");
+            helper.assertValueEqual(seen, IN_REACH, "attacks seen");
         });
     }
 
@@ -610,7 +617,7 @@ public class WitherBeastGameTests {
             }
         });
         helper.succeedWhen(() -> {
-            for (Attack attack : Attack.values()) {
+            for (Attack attack : IN_REACH) {
                 boolean byHandOrFoot = Set.of(Attack.CLAW, Attack.STOMP, Attack.KICK).contains(attack);
                 helper.assertValueEqual(sounds.getOrDefault(attack, Set.of()), Set.of(byHandOrFoot ? "bone" : "blade"), "sounds of " + attack);
             }
@@ -822,8 +829,7 @@ public class WitherBeastGameTests {
         Map<Swing, Map<Integer, Float>> shakes = new HashMap<>();
         listenForShakes(helper, beast, shake -> shakes.computeIfAbsent(swings.getLast(), key -> new HashMap<>())
                 .put(beast.tickCount - swings.getLast().start, (Float) read(shake, "magnitude")));
-        Map<Attack, Map<Integer, Float>> expected = Map.of(Attack.OVERHEAD, Map.of(26, 3f), Attack.STOMP, Map.of(22, 3f), Attack.THREE_HIT_COMBO, Map.of(60, 3f),
-                Attack.LEAPING_STRIKE, Map.of(28, 5f));
+        Map<Attack, Map<Integer, Float>> expected = Map.of(Attack.OVERHEAD, Map.of(26, 3f), Attack.STOMP, Map.of(22, 3f), Attack.THREE_HIT_COMBO, Map.of(60, 3f));
         helper.succeedWhen(() -> {
             Set<Attack> seen = new HashSet<>();
             for (Swing swing : swings) {
@@ -832,7 +838,7 @@ public class WitherBeastGameTests {
                     helper.assertValueEqual(shakes.getOrDefault(swing, Map.of()), expected.getOrDefault(swing.attack, Map.of()), "shakes by tick of " + swing.attack);
                 }
             }
-            helper.assertValueEqual(seen, Set.of(Attack.values()), "attacks seen");
+            helper.assertValueEqual(seen, IN_REACH, "attacks seen");
         });
     }
 
@@ -864,35 +870,44 @@ public class WitherBeastGameTests {
         helper.runAfterDelay(131, helper::succeed);
     }
 
+    // the last combo may still be under way, so it is left out
+    private static List<List<Attack>> combos(List<Swing> swings) {
+        List<List<Attack>> combos = new ArrayList<>();
+        for (int i = 0; i < swings.size(); i++) {
+            if (i == 0 || swings.get(i).start - swings.get(i - 1).end() > 1) {
+                combos.add(new ArrayList<>());
+            }
+            combos.getLast().add(swings.get(i).attack);
+        }
+        return combos.subList(0, Math.max(0, combos.size() - 1));
+    }
+
     @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 1050)
     public static void combosFollowTheList(GameTestHelper helper) {
         WitherBeast beast = spawnFighter(helper, 7, spawnTarget(helper, EntityType.IRON_GOLEM, 10, 2));
         List<Swing> swings = recordSwings(helper, beast);
         helper.runAfterDelay(1000, () -> {
             helper.assertFalse(swings.isEmpty(), "no attack in 1000 ticks");
-            List<List<Attack>> combos = new ArrayList<>();
-            combos.add(new ArrayList<>(List.of(swings.getFirst().attack)));
             for (int i = 1; i < swings.size(); i++) {
                 int pause = swings.get(i).start - swings.get(i - 1).end();
-                if (pause > 1) {
-                    helper.assertTrue(pause >= 15 && pause <= 25, pause + " ticks between combos");
-                    combos.add(new ArrayList<>());
-                }
-                combos.getLast().add(swings.get(i).attack);
+                helper.assertTrue(pause <= 1 || pause >= 15 && pause <= 25, pause + " ticks between combos");
             }
-            // the end of the test may cut the last one short
-            combos.removeLast();
+            List<List<Attack>> combos = combos(swings);
+            // at a target in reach no leap follows the kick
+            Set<List<Attack>> listed = WitherBeastMechAttackGoal.COMBOS.stream()
+                    .map(combo -> combo.stream().filter(IN_REACH::contains).toList())
+                    .collect(Collectors.toSet());
             helper.assertTrue(combos.size() >= 4, "only " + combos.size() + " combos in 1000 ticks");
             for (int i = 0; i < combos.size(); i++) {
-                helper.assertTrue(WitherBeastMechAttackGoal.COMBOS.contains(combos.get(i)), combos.get(i) + " is not a combo");
+                helper.assertTrue(listed.contains(combos.get(i)), combos.get(i) + " is not a combo");
                 helper.assertTrue(i == 0 || !combos.get(i).equals(combos.get(i - 1)), combos.get(i) + " twice in a row");
             }
             helper.succeed();
         });
     }
 
-    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 400)
-    public static void waitsTenSecondsBetweenLeaps(GameTestHelper helper) {
+    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 900)
+    public static void waitsThirtySecondsBetweenLeaps(GameTestHelper helper) {
         WitherBeast beast = spawnFighter(helper, 3, spawnTarget(helper, EntityType.IRON_GOLEM, 12, 2));
         Vec3 spot = beast.position();
         List<Swing> swings = recordSwings(helper, beast);
@@ -907,7 +922,7 @@ public class WitherBeastGameTests {
             helper.assertTrue(leaps.size() >= 2, leaps.size() + " leaps");
             int wait = leaps.get(1).start - leaps.get(0).start;
             // held in place, he takes himself for stuck and may have to end a smash first
-            helper.assertTrue(wait >= 200 && wait <= 250, "leaps again after " + wait + " ticks");
+            helper.assertTrue(wait >= 600 && wait <= 650, "leaps again after " + wait + " ticks");
         });
     }
 
@@ -979,7 +994,7 @@ public class WitherBeastGameTests {
                 helper.assertTrue(Math.abs(leap.beast.getY() - ground) < 0.01, "he is " + (leap.beast.getY() - ground) + " blocks above the ground");
                 helper.assertTrue(leap.swings.getFirst().hits.isEmpty(), "he strikes before he has landed");
             } else if (tick == 28) {
-                helper.assertTrue(top[0] > 1.99, "he rises only " + top[0] + " blocks");
+                helper.assertTrue(top[0] > 2.99, "he rises only " + top[0] + " blocks");
                 double off = attackGoal(leap.beast).axeHead().distanceTo(leap.target.position());
                 helper.assertTrue(off <= 1, "the axe lands " + off + " blocks from the golem");
                 helper.assertValueEqual(leap.swings.getFirst().hits, Map.of(28, 20f), "damage by tick");
@@ -989,7 +1004,7 @@ public class WitherBeastGameTests {
     }
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
-    public static void leapsAtMostSixteenBlocks(GameTestHelper helper) {
+    public static void leapsAtMostTwentyBlocks(GameTestHelper helper) {
         Leap leap = leapAt(helper, 13);
         Vec3 start = leap.beast.position();
         onTickOfLeap(helper, leap, tick -> {
@@ -998,15 +1013,109 @@ public class WitherBeastGameTests {
                 leap.target.moveTo(start.add(25, 0, 0));
             } else if (tick == 28) {
                 double distance = attackGoal(leap.beast).axeHead().distanceTo(start);
-                helper.assertTrue(Math.abs(distance - 16) < 0.1, "the axe lands " + distance + " blocks away");
+                helper.assertTrue(Math.abs(distance - 20) < 0.1, "the axe lands " + distance + " blocks away");
+                helper.succeed();
+            }
+        });
+    }
+
+    private static final double SPRINT = 0.28;
+
+    private static void run(LivingEntity target, Vec3 step) {
+        target.move(MoverType.SELF, step);
+        target.setDeltaMovement(step);
+    }
+
+    // the target runs from the start of the crouch
+    private static Leap leapAtRunner(GameTestHelper helper, int targetX, int targetZ, IntFunction<Vec3> stepOnTick) {
+        IronGolem target = spawnTarget(helper, EntityType.IRON_GOLEM, targetX, 2, targetZ);
+        target.setNoAi(true);
+        WitherBeast beast = spawnFighter(helper, 3, target);
+        Leap leap = new Leap(beast, target, recordSwings(helper, beast));
+        onTickOfLeap(helper, leap, tick -> run(target, stepOnTick.apply(tick)));
+        return leap;
+    }
+
+    private static void assertAxeLandsAt(GameTestHelper helper, Leap leap, Supplier<Vec3> spot) {
+        onTickOfLeap(helper, leap, tick -> {
+            if (tick == 28) {
+                double off = attackGoal(leap.beast).axeHead().distanceTo(spot.get());
+                helper.assertTrue(off <= 1, "the axe lands " + off + " blocks off");
+                helper.assertValueEqual(leap.swings.getFirst().hits, Map.of(28, 20f), "damage by tick");
                 helper.succeed();
             }
         });
     }
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
-    public static void leapsNotFromFifteenBlocksAway(GameTestHelper helper) {
-        assertDoesNotLeap(helper, leapAt(helper, 15));
+    public static void leapHitsARunnerAcross(GameTestHelper helper) {
+        Leap leap = leapAtRunner(helper, 13, 5, tick -> new Vec3(0, 0, SPRINT));
+        assertAxeLandsAt(helper, leap, leap.target::position);
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena")
+    public static void leapHitsARunnerAway(GameTestHelper helper) {
+        Leap leap = leapAtRunner(helper, 11, 10, tick -> new Vec3(SPRINT, 0, 0));
+        assertAxeLandsAt(helper, leap, leap.target::position);
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena")
+    public static void leapHitsARunnerTowardHim(GameTestHelper helper) {
+        Leap leap = leapAtRunner(helper, 18, 10, tick -> new Vec3(-SPRINT, 0, 0));
+        assertAxeLandsAt(helper, leap, leap.target::position);
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena")
+    public static void leapHitsARunnerAtAWall(GameTestHelper helper) {
+        fill(helper, 16, 20, 2, 6, Blocks.OBSIDIAN);
+        Leap leap = leapAtRunner(helper, 11, 10, tick -> new Vec3(SPRINT, 0, 0));
+        assertAxeLandsAt(helper, leap, leap.target::position);
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena")
+    public static void leapStrikesWhereARunnerOffALedgeStood(GameTestHelper helper) {
+        fill(helper, 0, 16, 2, 6, Blocks.STONE);
+        Leap leap = leapAtRunner(helper, 11, 10, tick -> new Vec3(tick <= 14 ? SPRINT : 0, 0, 0));
+        List.of(leap.beast, leap.target).forEach(entity -> entity.moveTo(entity.position().add(0, 5, 0)));
+        assertAxeLandsAt(helper, leap, leap.target::position);
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena")
+    public static void leapMissesARunnerWhoTurns(GameTestHelper helper) {
+        Leap leap = leapAtRunner(helper, 13, 7, tick -> new Vec3(0, 0, tick <= 14 ? SPRINT : -SPRINT));
+        onTickOfLeap(helper, leap, tick -> {
+            if (tick == 30) {
+                helper.assertValueEqual(leap.swings.getFirst().hits, Map.of(), "damage by tick");
+                helper.succeed();
+            }
+        });
+    }
+
+    @GameTest(batch = "wither_beast_player", template = "boss_arena")
+    public static void leapHitsARunningPlayer(GameTestHelper helper) {
+        boolean[] hit = new boolean[1];
+        FakePlayer player = addHittablePlayer(helper, new Vec3(13.5, 2, 5.5), () -> hit[0] = true);
+        WitherBeast beast = spawnFighter(helper, 3, player);
+        Leap leap = new Leap(beast, player, recordSwings(helper, beast));
+        Vec3 step = new Vec3(0, 0, SPRINT);
+        onTickOfLeap(helper, leap, tick -> {
+            player.moveTo(player.position().add(step));
+            player.setKnownMovement(step);
+            if (tick == 28) {
+                helper.assertTrue(hit[0], "the player is not hit");
+                helper.succeed();
+            }
+        });
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena")
+    public static void leapsFromSixteenBlocksAway(GameTestHelper helper) {
+        assertLeapLandsAxe(helper, leapAt(helper, 16));
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena")
+    public static void leapsNotFromSeventeenBlocksAway(GameTestHelper helper) {
+        assertDoesNotLeap(helper, leapAt(helper, 2, 2, 19, 2));
     }
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
@@ -1036,25 +1145,50 @@ public class WitherBeastGameTests {
         });
     }
 
-    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 4000)
-    public static void leapsStraightUpAtANearTarget(GameTestHelper helper) {
-        IronGolem golem = spawnTarget(helper, EntityType.IRON_GOLEM, 10, 2);
-        golem.setNoAi(true);
-        WitherBeast beast = spawnFighter(helper, 7, golem);
-        List<Swing> swings = recordSwings(helper, beast);
-        Vec3[] start = new Vec3[1];
-        helper.onEachTick(() -> {
-            if (swings.isEmpty() || swings.getLast().attack != Attack.LEAPING_STRIKE) {
-                return;
-            }
-            int tick = beast.tickCount - swings.getLast().start;
-            if (tick == 13) {
-                start[0] = beast.position();
+    @GameTest(batch = "wither_beast", template = "boss_arena")
+    public static void leapsStraightUpAtATargetThatClosesIn(GameTestHelper helper) {
+        Leap leap = leapAt(helper, 10);
+        Vec3 start = leap.beast.position();
+        onTickOfLeap(helper, leap, tick -> {
+            if (tick == 10) {
+                leap.target.moveTo(start.add(3, 0, 0));
             } else if (tick == 21) {
-                helper.assertTrue(beast.getY() > start[0].y + 1.9, "he is not in the air");
+                helper.assertTrue(leap.beast.getY() > start.y + 2.9, "he is not in the air");
             } else if (tick == 28) {
-                helper.assertTrue(beast.position().distanceTo(start[0]) < 0.01, "lands " + beast.position().subtract(start[0]) + " from where he stood");
-                helper.assertValueEqual(swings.getLast().hits, Map.of(28, 20f), "damage by tick");
+                helper.assertTrue(leap.beast.position().distanceTo(start) < 0.01, "lands " + leap.beast.position().subtract(start) + " from where he stood");
+                helper.assertValueEqual(leap.swings.getFirst().hits, Map.of(28, 20f), "damage by tick");
+                helper.succeed();
+            }
+        });
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 4000)
+    public static void leapsNotAtATargetInReach(GameTestHelper helper) {
+        // a golem stays where a kick hits it
+        WitherBeast beast = spawnFighter(helper, 7, spawnTarget(helper, EntityType.IRON_GOLEM, 10, 2));
+        List<Swing> swings = recordSwings(helper, beast);
+        helper.succeedWhen(() -> {
+            Set<Attack> seen = swings.stream().map(Swing::attack).collect(Collectors.toSet());
+            helper.assertFalse(seen.contains(Attack.LEAPING_STRIKE), "leaps at a target 3 blocks away");
+            helper.assertTrue(combos(swings).contains(List.of(Attack.KICK)), "no combo ended with its first kick");
+        });
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena")
+    public static void leapSoundsAndShakes(GameTestHelper helper) {
+        Leap leap = leapAt(helper, 10);
+        List<Heard> sounds = recordSounds(helper, leap.beast);
+        List<Float> shakes = new ArrayList<>();
+        listenForShakes(helper, leap.beast, shake -> shakes.add((Float) read(shake, "magnitude")));
+        onTickOfLeap(helper, leap, tick -> {
+            if (tick == 29) {
+                int start = leap.beast.tickCount - tick;
+                Map<SoundEvent, Integer> ticks = sounds.stream().filter(heard -> heard.sound != SoundEvents.WITHER_SKELETON_STEP && heard.sound != SoundEvents.IRON_GOLEM_HURT)
+                        .collect(Collectors.toMap(Heard::sound, heard -> heard.tick - start));
+                helper.assertValueEqual(ticks, Map.of(SoundEvents.WITHER_SKELETON_DEATH, 14, SoundRegistry.GENERIC_BLADE_SWING.get(), 28, SoundEvents.SKELETON_HURT, 28), "ticks of his sounds");
+                assertHeard(helper, sounds, SoundEvents.WITHER_SKELETON_DEATH, 1, 0.7f);
+                assertHeard(helper, sounds, SoundEvents.SKELETON_HURT, 1, 0.6f);
+                helper.assertValueEqual(shakes, List.of(5f), "shakes");
                 helper.succeed();
             }
         });
@@ -1123,12 +1257,9 @@ public class WitherBeastGameTests {
 
     @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 300)
     public static void leapAgainstAWall(GameTestHelper helper) {
-        // too high for his leap, and low enough to see over
-        for (int z = 0; z <= 20; z++) {
-            for (int y = 2; y <= 4; y++) {
-                helper.setBlock(6, y, z, Blocks.OBSIDIAN);
-            }
-        }
+        fill(helper, 6, 6, 2, 5, Blocks.OBSIDIAN);
+        // a window to see through, too small for him
+        helper.setBlock(6, 5, 10, Blocks.AIR);
         assertStrikesAndGoesOn(helper, leapAt(helper, 10), true);
     }
 
@@ -1191,6 +1322,31 @@ public class WitherBeastGameTests {
 
     @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 3000)
     public static void leapFollowsKick(GameTestHelper helper) {
+        kickAway(helper, (kick, swings) -> {
+            Swing leap = swings.getLast();
+            helper.assertValueEqual(leap.attack, Attack.LEAPING_STRIKE, "attack after the kick");
+            helper.assertValueEqual(leap.start, kick.end() + 1, "start of the leap");
+            helper.assertFalse(leap.hits.isEmpty(), "leap missed");
+        });
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 3000)
+    public static void kickEndsTheComboWhileTheLeapCoolsDown(GameTestHelper helper) {
+        WitherBeast beast = kickAway(helper, (kick, swings) -> helper.assertValueEqual(swings.getLast(), kick, "last attack 30 ticks after the kick"));
+        setNextTick(beast, "nextLeapTick", Integer.MAX_VALUE);
+    }
+
+    private static void setNextTick(WitherBeast beast, String field, int tick) {
+        try {
+            Field nextTick = WitherBeastMechAttackGoal.class.getDeclaredField(field);
+            nextTick.setAccessible(true);
+            nextTick.setInt(attackGoal(beast), tick);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static WitherBeast kickAway(GameTestHelper helper, BiConsumer<Swing, List<Swing>> assertAfterKick) {
         Pig pig = spawnTarget(helper, EntityType.PIG, 6, 2);
         WitherBeast beast = spawnFighter(helper, 3, pig);
         double speed = beast.getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
@@ -1208,13 +1364,11 @@ public class WitherBeastGameTests {
             pig.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(kick[0] == null ? 1 : 0);
             beast.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(kick[0] == null ? 0 : speed);
             if (kick[0] != null && beast.tickCount == kick[0].end() + 30) {
-                Swing leap = swings.getLast();
-                helper.assertValueEqual(leap.attack, Attack.LEAPING_STRIKE, "attack after the kick");
-                helper.assertValueEqual(leap.start, kick[0].end() + 1, "start of the leap");
-                helper.assertFalse(leap.hits.isEmpty(), "leap missed");
+                assertAfterKick.accept(kick[0], swings);
                 helper.succeed();
             }
         });
+        return beast;
     }
 
     @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 200)

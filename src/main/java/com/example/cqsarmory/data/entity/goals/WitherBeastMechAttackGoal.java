@@ -8,6 +8,7 @@ import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.GenericAnimatedWarlockAttackGoal;
 import io.redspace.skillcasting.animation.AttackAnimationData;
 import io.redspace.skillcasting.relation.Allyship;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -17,6 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -75,8 +77,8 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
     private static final double HAND_AND_FOOT_REACH = 4;
 
     private static final double LEAP_REACH = 16;
-    private static final double LONE_LEAP_REACH = 14;
-    private static final int LEAP_COOLDOWN_TICKS = 200;
+    private static final double LEAP_AXE_REACH = 20;
+    private static final int LEAP_COOLDOWN_TICKS = 600;
     private static final int LEAP_TICK = 14;
     private static final int AXE_LANDS_TICK = 28;
     private static final int AXE_FREE_TICK = 88;
@@ -84,10 +86,12 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
     // how far ahead of him the clips bring the axe's head down
     private static final double LEAP_AXE_DISTANCE = 3.75;
     private static final double CHOP_AXE_DISTANCE = 4.6;
-    private static final double LEAP_RISE = 2;
+    private static final double LEAP_RISE = 3;
     private static final double LEAP_MAX_CLIMB = 3;
     private static final int GROUND_SEARCH_HEIGHT = 4;
 
+    // as many as the mace's
+    private static final int SMASH_PARTICLES = 750;
     private static final int SHAKE_TICKS = 20;
     private static final float SHAKE_RADIUS = 12;
     private static final float SHAKE_MAGNITUDE = 3;
@@ -218,7 +222,7 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         if (!combos.isEmpty()) {
             lastCombo = combos.get(mob.getRandom().nextInt(combos.size()));
             combo.addAll(lastCombo);
-        } else if (mob.tickCount >= nextLeapTick && canReach(LONE_LEAP_REACH) && canStart(Attack.LEAPING_STRIKE)) {
+        } else if (canStart(Attack.LEAPING_STRIKE)) {
             combo.add(Attack.LEAPING_STRIKE);
         } else {
             return;
@@ -299,8 +303,14 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
 
     private void tickLeap(int tick) {
         if (tick == LEAP_TICK) {
+            Vec3 aim = placeOfTargetAtStrike();
+            if (findLanding(aim).isEmpty()) {
+                aim = middleOfTarget();
+            }
             leapStart = mob.position();
-            leapEnd = findLanding().orElse(leapStart);
+            leapEnd = findLanding(aim).orElse(leapStart);
+            mob.lookAt(EntityAnchorArgument.Anchor.EYES, aim);
+            mob.playSound(SoundEvents.WITHER_SKELETON_DEATH, 1, 0.7f);
         }
         if (tick == AXE_LANDS_TICK) {
             mob.setPose(Pose.STANDING);
@@ -323,16 +333,26 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
     }
 
     private boolean canLeap() {
-        return mob.onGround() && !mob.level().containsAnyLiquid(mob.getBoundingBox()) && findLanding().isPresent();
+        return mob.tickCount >= nextLeapTick && !canReach(meleeRange())
+                && mob.onGround() && !mob.level().containsAnyLiquid(mob.getBoundingBox()) && findLanding(middleOfTarget()).isPresent();
     }
 
-    // the ground where he must stand for the axe to come down on his target, if he can leap there
-    private Optional<Vec3> findLanding() {
-        Vec3 middle = target.getBoundingBox().getCenter();
-        BlockHitResult ground = WitherBeast.clipBlocks(mob.level(), middle, middle.subtract(0, GROUND_SEARCH_HEIGHT, 0));
-        Vec3 toTarget = target.position().subtract(mob.position()).multiply(1, 0, 1);
-        double distance = Math.max(Math.min(toTarget.length(), LEAP_REACH) - LEAP_AXE_DISTANCE, 0);
-        Vec3 way = toTarget.normalize().scale(distance);
+    private Vec3 middleOfTarget() {
+        return target.getBoundingBox().getCenter();
+    }
+
+    // if it keeps moving as it does, up to a wall
+    private Vec3 placeOfTargetAtStrike() {
+        Vec3 movement = target.getKnownMovement().multiply(1, 0, 1).scale(AXE_LANDS_TICK - LEAP_TICK);
+        return WitherBeast.clipBlocks(mob.level(), middleOfTarget(), middleOfTarget().add(movement)).getLocation();
+    }
+
+    // the ground where he must stand for the axe to come down on the aim, if he can leap there
+    private Optional<Vec3> findLanding(Vec3 aim) {
+        BlockHitResult ground = WitherBeast.clipBlocks(mob.level(), aim, aim.subtract(0, GROUND_SEARCH_HEIGHT, 0));
+        Vec3 toAim = aim.subtract(mob.position()).multiply(1, 0, 1);
+        double distance = Math.max(Math.min(toAim.length(), LEAP_AXE_REACH) - LEAP_AXE_DISTANCE, 0);
+        Vec3 way = toAim.normalize().scale(distance);
         AABB above = mob.getBoundingBox().move(way.x, LEAP_MAX_CLIMB, way.z);
         double farthestDrop = -2 * LEAP_MAX_CLIMB - 1;
         double drop = Shapes.collide(Direction.Axis.Y, above, mob.level().getBlockCollisions(mob, above.expandTowards(0, farthestDrop, 0)), farthestDrop);
@@ -366,6 +386,9 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         } else {
             super.playSwingSound();
         }
+        if (attack == Attack.LEAPING_STRIKE) {
+            mob.playSound(SoundEvents.SKELETON_HURT, 1, 0.6f);
+        }
     }
 
     private Vec3 facing() {
@@ -374,9 +397,18 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
 
     private void hit(Shape shape) {
         switch (shape) {
-            case CHOP -> shakeGround(axeHead(), SHAKE_MAGNITUDE);
-            case AROUND -> shakeGround(mob.position(), SHAKE_MAGNITUDE);
-            case AROUND_AXE -> shakeGround(axeHead(), LEAP_SHAKE_MAGNITUDE);
+            case CHOP -> {
+                shakeCameras(axeHead(), SHAKE_MAGNITUDE);
+                sendDust(axeHead());
+            }
+            case AROUND -> {
+                shakeCameras(mob.position(), SHAKE_MAGNITUDE);
+                sendDust(mob.position());
+            }
+            case AROUND_AXE -> {
+                shakeCameras(axeHead(), LEAP_SHAKE_MAGNITUDE);
+                mob.level().levelEvent(LevelEvent.PARTICLES_SMASH_ATTACK, blockUnder(axeHead()), SMASH_PARTICLES);
+            }
         }
         List<LivingEntity> covered = switch (shape) {
             case SINGLE, CHOP -> mob.distanceTo(target) <= reach(attack) ? List.of(target) : List.of();
@@ -390,9 +422,16 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         }
     }
 
-    private void shakeGround(Vec3 spot, float magnitude) {
+    private void shakeCameras(Vec3 spot, float magnitude) {
         CameraShakeManager.addCameraShake(new CameraShakeData(mob.level(), SHAKE_TICKS, spot, SHAKE_RADIUS, magnitude));
-        BlockState ground = mob.level().getBlockState(BlockPos.containing(spot.subtract(0, 0.1, 0)));
+    }
+
+    private static BlockPos blockUnder(Vec3 spot) {
+        return BlockPos.containing(spot.subtract(0, 0.1, 0));
+    }
+
+    private void sendDust(Vec3 spot) {
+        BlockState ground = mob.level().getBlockState(blockUnder(spot));
         ((ServerLevel) mob.level()).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), spot.x, spot.y + 0.1, spot.z, 80, 0.7, 0.1, 0.7, 0.2);
     }
 
