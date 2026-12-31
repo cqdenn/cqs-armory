@@ -34,6 +34,7 @@ import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -613,6 +614,183 @@ public class WitherBeastGameTests {
                 boolean byHandOrFoot = Set.of(Attack.CLAW, Attack.STOMP, Attack.KICK).contains(attack);
                 helper.assertValueEqual(sounds.getOrDefault(attack, Set.of()), Set.of(byHandOrFoot ? "bone" : "blade"), "sounds of " + attack);
             }
+        });
+    }
+
+    private record Heard(SoundEvent sound, float volume, float pitch, int tick) {
+        boolean isAt(float volume, float pitch) {
+            return this.volume == volume && this.pitch == pitch;
+        }
+    }
+
+    private static List<Heard> recordSounds(GameTestHelper helper, WitherBeast beast) {
+        List<Heard> sounds = new ArrayList<>();
+        WitherBeastSkeletonGameTests.listen(helper, PlayLevelSoundEvent.AtPosition.class, event -> {
+            if (helper.getBounds().contains(event.getPosition())) {
+                sounds.add(new Heard(event.getSound().value(), event.getOriginalVolume(), event.getOriginalPitch(), beast.tickCount));
+            }
+        });
+        return sounds;
+    }
+
+    private static List<Heard> heard(List<Heard> sounds, SoundEvent sound) {
+        return sounds.stream().filter(heard -> heard.sound == sound).toList();
+    }
+
+    private static void assertHeard(GameTestHelper helper, List<Heard> sounds, SoundEvent sound, int times, float pitch) {
+        List<Heard> heard = heard(sounds, sound);
+        helper.assertValueEqual(heard.size(), times, "times " + sound.getLocation() + " is heard");
+        helper.assertTrue(heard.stream().allMatch(one -> one.isAt(1, pitch)), heard + " is not at volume 1 and pitch " + pitch);
+    }
+
+    @GameTest(template = "boss_arena", timeoutTicks = 150)
+    public static void stepsSoundWithHisStride(GameTestHelper helper) {
+        WitherBeast beast = helper.spawnWithNoFreeWill(EntityRegistry.WITHER_BEAST.get(), 2, 2, 10);
+        List<Heard> sounds = recordSounds(helper, beast);
+        double[] walked = new double[1];
+        helper.onEachTick(() -> {
+            beast.getNavigation().moveTo(beast.getX() + 5, beast.getY(), beast.getZ(), 1);
+            walked[0] += Mth.length(beast.getX() - beast.xo, beast.getZ() - beast.zo);
+            if (walked[0] >= 12) {
+                List<Heard> steps = heard(sounds, SoundEvents.WITHER_SKELETON_STEP);
+                helper.assertTrue(Math.abs(steps.size() - 12 / 2.875) <= 1, steps.size() + " steps in 12 blocks");
+                assertHeard(helper, sounds, SoundEvents.WITHER_SKELETON_STEP, steps.size(), 0.7f);
+                helper.succeed();
+            }
+        });
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void ambientSoundsOnlyInTheMech(GameTestHelper helper) {
+        WitherBeast beast = spawnBeast(helper);
+        List<Heard> sounds = recordSounds(helper, beast);
+        beast.playAmbientSound();
+        assertHeard(helper, sounds, SoundEvents.WITHER_SKELETON_AMBIENT, 1, 0.8f);
+        for (Stage stage : List.of(Stage.COLLAPSING, Stage.CASTER)) {
+            beast.setStage(stage);
+            beast.playAmbientSound();
+            helper.assertValueEqual(sounds.size(), 1, "sounds as " + stage);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(batch = "wither_beast_souls", template = "boss_arena")
+    public static void soulsSoundLikeBreezeInhale(GameTestHelper helper) {
+        WitherBeast beast = spawnBeast(helper);
+        List<Heard> sounds = recordSounds(helper, beast);
+        helper.spawn(EntityType.PIG, 10, 2, 13).kill();
+        assertHeard(helper, sounds, SoundEvents.BREEZE_INHALE, 1, 0.5f);
+        beast.setStage(Stage.CASTER);
+        helper.spawn(EntityType.PIG, 10, 2, 13).kill();
+        assertHeard(helper, sounds, SoundEvents.BREEZE_INHALE, 1, 0.5f);
+        helper.succeed();
+    }
+
+    @GameTest(batch = "wither_beast_hive", template = "boss_arena", timeoutTicks = 200)
+    public static void ribSnapsAndLands(GameTestHelper helper) {
+        assertRibSounds(helper, false);
+    }
+
+    @GameTest(batch = "wither_beast_hive", template = "boss_arena", timeoutTicks = 200)
+    public static void soulRibSnapsAndLands(GameTestHelper helper) {
+        assertRibSounds(helper, true);
+    }
+
+    private static void assertRibSounds(GameTestHelper helper, boolean soul) {
+        WitherBeast beast = spawnFighter(helper, 3, spawnSteadyGolem(helper, 14));
+        beast.setSoulCharge(soul ? 100 : 0);
+        List<Heard> sounds = recordSounds(helper, beast);
+        readyHive(beast);
+        int soulTimes = soul ? 1 : 0;
+        onTickSinceCast(helper, beast, tick -> {
+            if (tick == 9) {
+                sounds.clear();
+            } else if (tick == 10) {
+                assertHeard(helper, sounds, SoundEvents.WITHER_SKELETON_STEP, 1, 0.8f);
+                assertHeard(helper, sounds, SoundEvents.BREEZE_HURT, soulTimes, 0.6f);
+                helper.assertValueEqual(sounds.size(), 1 + soulTimes, "sounds as the rib snaps");
+            } else if (tick > 22 && !skeletons(beast).isEmpty()) {
+                assertHeard(helper, sounds, SoundEvents.POINTED_DRIPSTONE_LAND, 1, 0.8f);
+                assertHeard(helper, sounds, SoundEvents.BREEZE_JUMP, soulTimes, 0.5f);
+                assertHeard(helper, sounds, SoundRegistry.RAISE_DEAD_FINISH.get(), 1, 1);
+                assertHeard(helper, sounds, SoundEvents.TRIDENT_HIT_GROUND, 0, 1);
+                helper.succeed();
+            }
+        });
+    }
+
+    @GameTest(batch = "wither_beast_hive", template = "boss_arena", timeoutTicks = 500)
+    public static void everyRibSkeletonSoundsLikeRaiseDead(GameTestHelper helper) {
+        WitherBeast beast = spawnBeast(helper);
+        beast.setTarget(spawnSteadyGolem(helper, 17));
+        List<Heard> sounds = recordSounds(helper, beast);
+        throwRib(helper, beast, new Vec3(15.5, 2, 10.5), false);
+        onTickSinceLanding(helper, beast, tick -> {
+            if (tick == 290) {
+                assertHeard(helper, sounds, SoundRegistry.RAISE_DEAD_FINISH.get(), 1, 1);
+            } else if (tick == 301) {
+                assertHeard(helper, sounds, SoundRegistry.RAISE_DEAD_FINISH.get(), 2, 1);
+                helper.succeed();
+            }
+        });
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void noRoomToRiseNoSound(GameTestHelper helper) {
+        WitherBeast beast = spawnBeast(helper);
+        List<Heard> sounds = recordSounds(helper, beast);
+        BlockPos cell = new BlockPos(16, 2, 16);
+        for (BlockPos pos : BlockPos.betweenClosed(cell.offset(-1, 0, -1), cell.offset(1, 1, 1))) {
+            helper.setBlock(pos, pos.equals(cell) ? Blocks.AIR : Blocks.STONE);
+        }
+        WitherBeastSkeleton.spawn(helper.getLevel(), beast, helper.absoluteVec(new Vec3(16.5, 2, 16.5)), 1, false);
+        helper.assertValueEqual(skeletons(beast).size(), 0, "skeletons without room");
+        assertHeard(helper, sounds, SoundRegistry.RAISE_DEAD_FINISH.get(), 0, 1);
+        helper.succeed();
+    }
+
+    @GameTest(template = "boss_arena")
+    public static void pilesSoundAsTheyFormAndRise(GameTestHelper helper) {
+        WitherBeast beast = spawnBeast(helper);
+        List<Heard> sounds = recordSounds(helper, beast);
+        hit(beast, 1109);
+        assertHeard(helper, sounds, SoundEvents.SKELETON_DEATH, 3, 0.5f);
+        assertHeard(helper, sounds, SoundRegistry.RAISE_DEAD_FINISH.get(), 0, 1);
+        beast.setStage(Stage.COLLAPSING);
+        helper.assertValueEqual(skeletons(beast).size(), 9, "skeletons");
+        assertHeard(helper, sounds, SoundRegistry.RAISE_DEAD_FINISH.get(), 3, 1);
+        helper.succeed();
+    }
+
+    @GameTest(batch = "wither_beast_caster", template = "boss_arena", timeoutTicks = 1500)
+    public static void casterSoundsByPattern(GameTestHelper helper) {
+        IronGolem golem = spawnStillGolem(helper, 10);
+        WitherBeast beast = spawnCaster(helper, new Vec3(3.5, 2, 10.5), golem);
+        List<SpellCast> casts = recordSpells(helper, beast, golem);
+        List<Heard> sounds = recordSounds(helper, beast);
+        helper.runAfterDelay(1400, () -> {
+            List<Heard> cackles = heard(sounds, SoundEvents.WITCH_AMBIENT);
+            Set<Float> pitches = new HashSet<>();
+            int lastCast = 0;
+            for (List<SpellCast> pattern : patterns(casts)) {
+                int before = lastCast;
+                int first = pattern.getFirst().tick;
+                int last = pattern.getLast().tick;
+                List<Heard> own = cackles.stream().filter(cackle -> cackle.tick >= before && cackle.tick <= first).toList();
+                helper.assertValueEqual(own.size(), 1, "cackles before the pattern on tick " + first);
+                helper.assertTrue(own.getFirst().isAt(1, 2), own + " is not at volume 1 and pitch 2");
+                int start = own.getFirst().tick;
+                for (Heard flight : heard(sounds, SoundEvents.BREEZE_DEFLECT)) {
+                    boolean isBetween = flight.tick > before && flight.tick < start;
+                    if (isBetween || flight.tick > start && flight.tick < last) {
+                        helper.assertTrue(flight.isAt(1, isBetween ? 0.5f : 1.5f), flight + ", with a pattern from tick " + start + " to " + last);
+                        pitches.add(flight.pitch);
+                    }
+                }
+                lastCast = last;
+            }
+            helper.assertValueEqual(pitches, Set.of(0.5f, 1.5f), "pitches of his flight");
+            helper.succeed();
         });
     }
 

@@ -9,6 +9,7 @@ import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.AbstractSpellCastingMob;
 import io.redspace.skillcasting.animation.AnimationHolder;
 import io.redspace.skillcasting.animation.IAnimatedAttacker;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -43,6 +44,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -94,6 +96,9 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
 
     // his planted feet go back 5.75 blocks under him in the walk's 40 ticks
     private static final double WALK_BLOCKS_PER_TICK = 5.75 / 40;
+    private static final float BLOCKS_PER_STEP = 5.75f / 2;
+    // how much vanilla's moveDist grows with each block
+    private static final float MOVE_DIST_PER_BLOCK = 0.6f;
 
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.wither_beast.walk");
     private static final RawAnimation PILOTING = RawAnimation.begin().thenLoop("animation.wither_beast.piloting");
@@ -262,6 +267,7 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
         if (this.isAlive() && this.getStage() == Stage.MECH) {
             this.setSoulCharge(this.getSoulCharge() + dead.getMaxHealth());
             this.flyingSouls.add(new FlyingSoul(dead.getBoundingBox().getCenter(), this.tickCount));
+            this.playSound(SoundEvents.BREEZE_INHALE, 1, 0.5f);
         }
     }
 
@@ -327,7 +333,9 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
         int marksPassed = Math.min(BONE_PILES, (int) (10 * (this.getMaxHealth() - this.getHealth()) / this.getMaxHealth()));
         for (int lost = this.lostPieces() + 1; lost <= marksPassed; lost++) {
             this.entityData.set(DATA_LOST_PIECES, lost);
-            this.level().addFreshEntity(new WitherBeastBonePile(this, this.lowestLostMark(), this.bonePileSpot()));
+            WitherBeastBonePile pile = new WitherBeastBonePile(this, this.lowestLostMark(), this.bonePileSpot());
+            this.level().addFreshEntity(pile);
+            pile.playSound(SoundEvents.SKELETON_DEATH, 1, 0.5f);
         }
     }
 
@@ -520,8 +528,20 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
     }
 
     @Override
-    protected SoundEvent getAmbientSound() {
-        return SoundEvents.WITHER_SKELETON_AMBIENT;
+    public void playAmbientSound() {
+        if (this.getStage() == Stage.MECH) {
+            this.playSound(SoundEvents.WITHER_SKELETON_AMBIENT, 1, 0.8f);
+        }
+    }
+
+    @Override
+    protected float nextStep() {
+        return this.moveDist + BLOCKS_PER_STEP * MOVE_DIST_PER_BLOCK;
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        this.playSound(SoundEvents.WITHER_SKELETON_STEP, 1, 0.7f);
     }
 
     @Override

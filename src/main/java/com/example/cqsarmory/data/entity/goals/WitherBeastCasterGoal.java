@@ -11,6 +11,7 @@ import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -159,6 +160,7 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
                 .filter(next -> next != pattern && (next != Pattern.SKULLS || mob.distanceTo(target) > SKULLS_MIN_RANGE))
                 .toList();
         pattern = Util.getRandom(patterns, mob.getRandom());
+        mob.playSound(SoundEvents.WITCH_AMBIENT, 1, 2);
         casts.addAll(pattern.spells);
         if (pattern == Pattern.SLASH && mob.getRandom().nextBoolean()) {
             casts.remove();
@@ -216,6 +218,9 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
                     .or(() -> findDartSpot(0))
                     .or(this::findSpotOnTheWay)
                     .orElse(mob.position());
+            if (!spot.equals(mob.position())) {
+                mob.playSound(SoundEvents.BREEZE_DEFLECT, 1, casts.isEmpty() ? 0.5f : 1.5f);
+            }
             nextDartTick = mob.tickCount + Mth.ceil(spot.distanceTo(mob.position()) / DART_SPEED) + randomHoverTicks();
         }
         Vec3 bob = new Vec3(0, BOB_HEIGHT * Mth.sin(mob.tickCount * BOB_SPEED), 0);

@@ -62,6 +62,7 @@ public class WitherBeastAbilityGoal extends Goal {
         if (ticksSinceStart() <= ability.effectTick) {
             beast.lookAt(target, DEGREES_PER_TICK, DEGREES_PER_TICK);
         }
+        ability.tick(beast, ticksSinceStart(), beast.isSoulCast());
         if (ticksSinceStart() == ability.effectTick) {
             ability.takeEffect(beast, target, beast.isSoulCast());
         }

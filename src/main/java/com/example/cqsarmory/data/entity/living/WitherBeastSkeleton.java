@@ -10,6 +10,7 @@ import io.redspace.ironslib.registry.IronsLibRegistries;
 import io.redspace.ironsspellbooks.api.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.AbstractSpellCastingMob;
 import io.redspace.ironsspellbooks.entity.mobs.goals.GenericCopyOwnerTargetGoal;
+import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.skillcasting.animation.IAnimatedAttacker;
 import io.redspace.skillcasting.cooldown.CooldownInstance;
 import io.redspace.skillcasting.cooldown.CooldownManager;
@@ -28,6 +29,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -141,7 +143,11 @@ public class WitherBeastSkeleton extends AbstractSpellCastingMob implements Enem
             spots = freeSpots(level, center, FARTHEST_SPAWN_REACH, size);
             spots.sort(Comparator.comparingDouble(center::distanceToSqr));
         }
-        for (int i = 0; i < count && !spots.isEmpty(); i++) {
+        if (spots.isEmpty()) {
+            return;
+        }
+        level.playSound(null, center.x, center.y, center.z, SoundRegistry.RAISE_DEAD_FINISH.get(), SoundSource.HOSTILE, 1, 1);
+        for (int i = 0; i < count; i++) {
             WitherBeastSkeleton skeleton = new WitherBeastSkeleton(owner, randomWeapon(), soul);
             Vec3 spot = spots.get(i % spots.size());
             float yRot = level.random.nextFloat() * 360;

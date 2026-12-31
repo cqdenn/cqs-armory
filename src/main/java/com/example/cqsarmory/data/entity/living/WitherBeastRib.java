@@ -137,7 +137,10 @@ public class WitherBeastRib extends WitherBeastBones {
         this.planted = true;
         this.setXRot(PLANTED_PITCH);
         this.victims.clear();
-        this.playSound(SoundEvents.TRIDENT_HIT_GROUND);
+        this.playSound(SoundEvents.POINTED_DRIPSTONE_LAND, 1, 0.8f);
+        if (this.isSoul()) {
+            this.playSound(SoundEvents.BREEZE_JUMP, 1, 0.5f);
+        }
         this.owesSkeleton = true;
         this.makeSkeleton(level);
     }

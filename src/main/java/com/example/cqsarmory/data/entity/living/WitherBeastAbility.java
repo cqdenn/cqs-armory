@@ -11,6 +11,16 @@ public enum WitherBeastAbility {
         }
 
         @Override
+        public void tick(WitherBeast beast, int tick, boolean soul) {
+            if (tick == RIB_SNAPS_TICK) {
+                beast.playSound(SoundEvents.WITHER_SKELETON_STEP, 1, 0.8f);
+                if (soul) {
+                    beast.playSound(SoundEvents.BREEZE_HURT, 1, 0.6f);
+                }
+            }
+        }
+
+        @Override
         public void takeEffect(WitherBeast beast, LivingEntity target, boolean soul) {
             beast.level().addFreshEntity(new WitherBeastRib(beast, target.position(), soul));
             beast.playSound(SoundEvents.TRIDENT_THROW.value());
@@ -18,6 +28,7 @@ public enum WitherBeastAbility {
     };
 
     private static final int MAX_RIBS = 5;
+    private static final int RIB_SNAPS_TICK = 10;
 
     public final String animation;
     public final int lengthTicks;
@@ -34,6 +45,9 @@ public enum WitherBeastAbility {
     }
 
     public abstract boolean canUse(WitherBeast beast);
+
+    public void tick(WitherBeast beast, int tick, boolean soul) {
+    }
 
     public abstract void takeEffect(WitherBeast beast, LivingEntity target, boolean soul);
 }
