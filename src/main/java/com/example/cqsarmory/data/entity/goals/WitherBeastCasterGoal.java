@@ -218,7 +218,7 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
                     .or(() -> findDartSpot(0))
                     .or(this::findSpotOnTheWay)
                     .orElse(mob.position());
-            if (!spot.equals(mob.position())) {
+            if (spot.distanceTo(mob.position()) > DART_SPEED) {
                 mob.playSound(SoundEvents.BREEZE_DEFLECT, 1, casts.isEmpty() ? 0.5f : 1.5f);
             }
             nextDartTick = mob.tickCount + Mth.ceil(spot.distanceTo(mob.position()) / DART_SPEED) + randomHoverTicks();

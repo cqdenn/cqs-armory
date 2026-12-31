@@ -76,8 +76,6 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
             List.of(Attack.STOMP, Attack.CLAW, Attack.BACKHAND, Attack.OVERHEAD)
     );
 
-    public static final List<Attack> SPIN_COMBO = List.of(Attack.SPIN);
-
     private static final Set<Attack> BY_HAND_OR_FOOT = Set.of(Attack.CLAW, Attack.STOMP, Attack.KICK);
     private static final Set<Attack> WITHOUT_WALKING = Set.of(Attack.STOMP, Attack.KICK, Attack.LEAPING_STRIKE);
     private static final double HAND_AND_FOOT_REACH = 4;
@@ -232,7 +230,7 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
                 .filter(attacks -> attacks != lastCombo && canStart(attacks.getFirst()))
                 .toList();
         if (canStart(Attack.SPIN)) {
-            combo.addAll(SPIN_COMBO);
+            combo.add(Attack.SPIN);
         } else if (!combos.isEmpty()) {
             lastCombo = combos.get(mob.getRandom().nextInt(combos.size()));
             combo.addAll(lastCombo);
@@ -293,10 +291,6 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
             Vec3 ahead = mob.position().add(facing());
             mob.getMoveControl().setWantedPosition(ahead.x, ahead.y, ahead.z, speedModifier);
         }
-        if (attack == Attack.SPIN && tick == DIZZY_TICK) {
-            // the move control would walk on to the last place it was given
-            mob.getMoveControl().setWantedPosition(mob.getX(), mob.getY(), mob.getZ(), speedModifier);
-        }
         if (attack.hits.containsKey(tick)) {
             playSwingSound();
             if (smashing) {
@@ -335,7 +329,9 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
     private void tickLeap(int tick) {
         if (tick == LEAP_TICK) {
             Vec3 aim = placeOfTargetAtStrike();
-            if (findLanding(aim).isEmpty()) {
+            // nearer than the axe can land, it may even be behind him
+            boolean isTooNear = aim.subtract(mob.position()).horizontalDistance() < LEAP_AXE_DISTANCE;
+            if (isTooNear || findLanding(aim).isEmpty()) {
                 aim = middleOfTarget();
             }
             leapStart = mob.position();
@@ -372,10 +368,12 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         return target.getBoundingBox().getCenter();
     }
 
-    // if it keeps moving as it does, up to a wall
+    // if it keeps moving as it does, up to a wall too high to see over
     private Vec3 placeOfTargetAtStrike() {
         Vec3 movement = target.getKnownMovement().multiply(1, 0, 1).scale(AXE_LANDS_TICK - LEAP_TICK);
-        return WitherBeast.clipBlocks(mob.level(), middleOfTarget(), middleOfTarget().add(movement)).getLocation();
+        Vec3 eyes = target.getEyePosition();
+        Vec3 way = WitherBeast.clipBlocks(mob.level(), eyes, eyes.add(movement)).getLocation().subtract(eyes);
+        return middleOfTarget().add(way);
     }
 
     // the ground where he must stand for the axe to come down on the aim, if he can leap there

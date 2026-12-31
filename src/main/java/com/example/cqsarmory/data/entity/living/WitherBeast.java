@@ -541,7 +541,9 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
-        this.playSound(SoundEvents.WITHER_SKELETON_STEP, 1, 0.7f);
+        if (this.getStage() == Stage.MECH) {
+            this.playSound(SoundEvents.WITHER_SKELETON_STEP, 1, 0.7f);
+        }
     }
 
     @Override
