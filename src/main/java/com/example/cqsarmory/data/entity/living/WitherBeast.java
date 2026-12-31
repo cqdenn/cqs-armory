@@ -77,7 +77,8 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
     private static final EntityDataAccessor<Boolean> DATA_SOUL_CAST = SynchedEntityData.defineId(WitherBeast.class, EntityDataSerializers.BOOLEAN);
 
     private static final EntityDimensions CASTER_DIMENSIONS = EntityDimensions.scalable(0.6f, 1.4f);
-    private static final float DAMAGE_LIMIT = 0.025f;
+    private static final float MECH_DAMAGE_LIMIT = 0.025f;
+    private static final float CASTER_DAMAGE_LIMIT = 0.1f;
     private static final float DAMAGE_MULTIPLIER_ABOVE_LIMIT = 0.3f;
     private static final float FULL_SOUL_CHARGE = 100f;
     private static final float SOUL_POWERED_HEALTH = 0.2f;
@@ -127,7 +128,7 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
 
     public static AttributeSupplier.Builder prepareAttributes() {
         return LivingEntity.createLivingAttributes()
-                .add(Attributes.ATTACK_DAMAGE, 20)
+                .add(Attributes.ATTACK_DAMAGE, 40)
                 .add(Attributes.MAX_HEALTH, MECH_HEALTH)
                 .add(Attributes.ARMOR, 20)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.9)
@@ -135,7 +136,6 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
                 .add(Attributes.MOVEMENT_SPEED, 0.272)
                 .add(Attributes.STEP_HEIGHT, 1)
                 .add(Attributes.ENTITY_INTERACTION_RANGE, 6)
-                .add(AttributeRegistry.SPELL_POWER, 2)
                 .add(AttributeRegistry.BLOOD_SPELL_POWER, 1.5);
     }
 
@@ -313,7 +313,7 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        float limit = this.getMaxHealth() * DAMAGE_LIMIT;
+        float limit = this.getMaxHealth() * (this.getStage() == Stage.MECH ? MECH_DAMAGE_LIMIT : CASTER_DAMAGE_LIMIT);
         if (amount > limit) {
             amount = limit + (amount - limit) * DAMAGE_MULTIPLIER_ABOVE_LIMIT;
         }

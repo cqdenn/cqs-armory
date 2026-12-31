@@ -5,9 +5,7 @@ import com.example.cqsarmory.data.entity.living.WitherBeast.Stage;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.entity.mobs.goals.WizardAttackGoal;
 import io.redspace.skillcasting.data.AbstractSkill;
-import io.redspace.skillcasting.data.CastContext;
 import io.redspace.skillcasting.registry.SkillRegistry;
-import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
@@ -16,7 +14,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.BlockHitResult;
@@ -30,8 +27,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
@@ -55,16 +50,11 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
     private static final int MAX_PAUSE_TICKS = 70;
     private static final double SKULLS_MIN_RANGE = 6;
 
-    private static final double STEP_TRIGGER_RANGE = 5;
-    private static final double STEP_MIN_DISTANCE = 8;
-    private static final double STEP_MAX_DISTANCE = 12;
-    private static final int STEP_COOLDOWN_TICKS = 120;
-    private static final int STEP_INVISIBLE_TICKS = 20;
-
     private static final double MIN_DISTANCE = 7;
     private static final double MAX_DISTANCE = 14;
     private static final double MIN_HEIGHT = 1;
     private static final double MAX_HEIGHT = 5;
+    private static final double GROUND_SEARCH_DEPTH = 32;
     private static final double PAUSE_FLIGHT_DISTANCE = 8;
     private static final float DART_ARC = 75 * Mth.DEG_TO_RAD;
     private static final double DART_SPEED = 0.7;
@@ -88,9 +78,6 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
     private int strikeTick;
     private int nextCastTick;
     private double closestDistance;
-    private int nextStepTick;
-    @Nullable
-    private Player intruder;
     private Vec3 spot;
     private int nextDartTick;
 
@@ -144,10 +131,7 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
             }
             return;
         }
-        intruder = mob.level().getNearestPlayer(mob.getX(), mob.getY(), mob.getZ(), STEP_TRIGGER_RANGE, player -> mob.canAttack((Player) player));
-        if (intruder != null && mob.tickCount >= nextStepTick) {
-            windUp(SpellRegistry.BLOOD_STEP_SPELL);
-        } else if (hasLineOfSight && mob.tickCount >= nextCastTick - WINDUP_TICKS) {
+        if (hasLineOfSight && mob.tickCount >= nextCastTick - WINDUP_TICKS) {
             if (casts.isEmpty()) {
                 choosePattern();
             }
@@ -174,38 +158,16 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
     }
 
     private void strike() {
-        if (windingUp == SpellRegistry.BLOOD_STEP_SPELL) {
-            stepAwayFrom(intruder);
+        SkillcastingUtils.initiateMobCast(mob, SkillRegistry.holder(casts.remove().get()), SPELL_LEVEL, null);
+        if (casts.isEmpty()) {
+            closestDistance = 0;
+            nextCastTick = mob.tickCount + mob.getRandom().nextIntBetweenInclusive(MIN_PAUSE_TICKS, MAX_PAUSE_TICKS);
+            nextDartTick = mob.tickCount;
         } else {
-            cast(casts.remove(), null);
-            if (casts.isEmpty()) {
-                closestDistance = 0;
-                nextCastTick = mob.tickCount + mob.getRandom().nextIntBetweenInclusive(MIN_PAUSE_TICKS, MAX_PAUSE_TICKS);
-                nextDartTick = mob.tickCount;
-            } else {
-                closestDistance = mob.distanceTo(target) - MAX_CLOSING_IN;
-                nextCastTick = mob.tickCount + CAST_INTERVAL_TICKS;
-            }
+            closestDistance = mob.distanceTo(target) - MAX_CLOSING_IN;
+            nextCastTick = mob.tickCount + CAST_INTERVAL_TICKS;
         }
         windingUp = null;
-    }
-
-    private void cast(Supplier<? extends AbstractSkill> spell, @Nullable Consumer<CastContext> configure) {
-        SkillcastingUtils.initiateMobCast(mob, SkillRegistry.holder(spell.get()), SPELL_LEVEL, configure);
-    }
-
-    private void stepAwayFrom(Player player) {
-        nextStepTick = mob.tickCount + STEP_COOLDOWN_TICKS;
-        findSpot(player, STEP_MIN_DISTANCE, STEP_MAX_DISTANCE, Mth.PI, step -> true)
-                .filter(step -> step.distanceTo(player.position()) > mob.distanceTo(player))
-                .ifPresent(step -> {
-                    cast(SpellRegistry.BLOOD_STEP_SPELL, context -> {
-                        context.set(SkillcastingComponentTypes.TARGET_POSITION, step);
-                        context.set(SkillcastingComponentTypes.EFFECT_DURATION_TICKS, STEP_INVISIBLE_TICKS);
-                    });
-                    spot = step;
-                    nextDartTick = mob.tickCount + randomHoverTicks();
-                });
     }
 
     @Override
@@ -237,26 +199,24 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
         mob.setDeltaMovement(flight);
     }
 
-    private Optional<Vec3> findDartSpot(double minFlight) {
-        return findSpot(target, MIN_DISTANCE, MAX_DISTANCE, DART_ARC, spot -> spot.distanceTo(mob.position()) >= minFlight && canFlyTo(spot));
-    }
-
     private int randomHoverTicks() {
         return mob.getRandom().nextIntBetweenInclusive(MIN_HOVER_TICKS, MAX_HOVER_TICKS);
     }
 
-    // at random around center, else the farthest from it that he can go to and see it from
-    private Optional<Vec3> findSpot(LivingEntity center, double minDistance, double maxDistance, float arc, Predicate<Vec3> isReachable) {
-        Vec3 eyes = center.getEyePosition();
+    // at random around the target, else the farthest from it that he can fly to and see it from
+    private Optional<Vec3> findDartSpot(double minFlight) {
+        Vec3 eyes = target.getEyePosition();
         double ceiling = WitherBeast.clipBlocks(mob.level(), eyes, eyes.add(0, MAX_HEIGHT, 0)).getLocation().y;
         double highest = ceiling - mob.getBbHeight();
         Vec3 farthest = null;
         double farthestDistance = 0;
         for (int i = 0; i < SPOT_TRIES; i++) {
-            Vec3 spot = randomSpot(center, maxDistance, arc, highest);
-            double distance = spot.distanceTo(center.position());
-            boolean isWanted = distance >= minDistance && isJustAboveGround(spot);
-            if (distance <= maxDistance && (isWanted || distance > farthestDistance) && hasRoom(spot) && isInSight(spot, center) && isReachable.test(spot)) {
+            Vec3 spot = randomSpot(highest);
+            double distance = spot.distanceTo(target.position());
+            double height = heightAboveGround(spot);
+            boolean isWanted = distance >= MIN_DISTANCE && height >= MIN_HEIGHT;
+            if (distance <= MAX_DISTANCE && height <= MAX_HEIGHT && (isWanted || distance > farthestDistance) && hasRoom(spot) && isInSight(spot, target)
+                    && spot.distanceTo(mob.position()) >= minFlight && canFlyTo(spot)) {
                 if (isWanted) {
                     return Optional.of(spot);
                 }
@@ -267,22 +227,18 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
         return Optional.ofNullable(farthest);
     }
 
-    private Vec3 randomSpot(LivingEntity center, double maxDistance, float arc, double highest) {
+    private Vec3 randomSpot(double highest) {
         RandomSource random = mob.getRandom();
-        Vec3 fromCenter = mob.position().subtract(center.position());
-        float angle = (float) -Mth.atan2(fromCenter.z, fromCenter.x) + Mth.randomBetween(random, -arc, arc);
-        Vec3 beside = center.position().add(new Vec3(random.nextDouble() * maxDistance, 0, 0).yRot(angle));
-        double ground = findGround(new Vec3(beside.x, highest, beside.z), center.getY() - MAX_HEIGHT).getLocation().y;
-        return new Vec3(beside.x, Math.min(ground + Mth.nextDouble(random, MIN_HEIGHT, MAX_HEIGHT), highest), beside.z);
+        Vec3 fromTarget = mob.position().subtract(target.position());
+        float angle = (float) -Mth.atan2(fromTarget.z, fromTarget.x) + Mth.randomBetween(random, -DART_ARC, DART_ARC);
+        Vec3 beside = target.position().add(new Vec3(random.nextDouble() * MAX_DISTANCE, 0, 0).yRot(angle));
+        Vec3 above = new Vec3(beside.x, highest, beside.z);
+        return new Vec3(beside.x, Math.min(highest - heightAboveGround(above) + Mth.nextDouble(random, MIN_HEIGHT, MAX_HEIGHT), highest), beside.z);
     }
 
-    private BlockHitResult findGround(Vec3 from, double lowest) {
-        return mob.level().clip(new ClipContext(from, new Vec3(from.x, lowest, from.z), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, mob));
-    }
-
-    private boolean isJustAboveGround(Vec3 spot) {
-        BlockHitResult ground = findGround(spot, spot.y - MAX_HEIGHT);
-        return ground.getType() == HitResult.Type.BLOCK && spot.y - ground.getLocation().y >= MIN_HEIGHT;
+    private double heightAboveGround(Vec3 spot) {
+        BlockHitResult ground = mob.level().clip(new ClipContext(spot, spot.subtract(0, GROUND_SEARCH_DEPTH, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, mob));
+        return spot.y - ground.getLocation().y;
     }
 
     private boolean hasRoom(Vec3 spot) {

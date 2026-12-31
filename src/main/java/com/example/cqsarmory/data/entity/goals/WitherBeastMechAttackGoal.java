@@ -95,6 +95,7 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
     private static final int GROUND_SEARCH_HEIGHT = 4;
 
     private static final int SPIN_COOLDOWN_TICKS = 600;
+    private static final double SPIN_SPEED_MODIFIER = 1.25;
     private static final int SPIN_START_TICK = 10;
     private static final int TICKS_PER_TURN = 10;
     private static final int DIZZY_TICK = 110;
@@ -289,7 +290,7 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
             tickLeap(tick);
         } else if (isWalkingAttack() && !isBesideTarget()) {
             Vec3 ahead = mob.position().add(facing());
-            mob.getMoveControl().setWantedPosition(ahead.x, ahead.y, ahead.z, speedModifier);
+            mob.getMoveControl().setWantedPosition(ahead.x, ahead.y, ahead.z, attack == Attack.SPIN ? SPIN_SPEED_MODIFIER : speedModifier);
         }
         if (attack.hits.containsKey(tick)) {
             playSwingSound();
