@@ -2,13 +2,13 @@ package com.example.cqsarmory.data.entity.goals;
 
 import com.example.cqsarmory.data.entity.living.WitherBeast;
 import com.example.cqsarmory.data.entity.living.WitherBeast.Stage;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.entity.mobs.goals.WizardAttackGoal;
-import io.redspace.skillcasting.data.AbstractSkill;
-import io.redspace.skillcasting.data.CastContext;
+import io.redspace.skillcasting.skill.AbstractSkill;
+import io.redspace.skillcasting.cast.CastContext;
+import io.redspace.skillcasting.cast.SkillcastingManager;
 import io.redspace.skillcasting.registry.SkillRegistry;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
-import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -189,7 +189,7 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
     }
 
     private void cast(Supplier<? extends AbstractSkill> spell, @Nullable Consumer<CastContext> configure) {
-        SkillcastingUtils.initiateMobCast(mob, SkillRegistry.holder(spell.get()), SPELL_LEVEL, configure);
+        SkillcastingManager.initiateMobCast(mob, SkillRegistry.holder(spell.get()), SPELL_LEVEL, configure);
     }
 
     private void stepAwayFrom(Player player) {

@@ -5,8 +5,8 @@ import com.example.cqsarmory.data.AbilityData;
 import com.example.cqsarmory.items.curios.OnHitBooster;
 import com.example.cqsarmory.network.SyncSummonersStacksPacket;
 import com.example.cqsarmory.registry.ItemRegistry;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
-import io.redspace.skillcasting.data.cast.CasterId;
+import io.redspace.skillcasting.cast.CasterId;
+import io.redspace.skillcasting.registry.SkillcastingAttributes;
 import io.redspace.skillcasting.summon.SummonHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -40,7 +40,7 @@ public class SummonersWillBooster extends OnHitBooster {
 
         ResourceLocation summonID = ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "summon_stacks_modifier");
         AttributeModifier summonMod = new AttributeModifier(summonID, damagePerStack * summonStacks, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-        AttributeInstance summonInstance = player.getAttribute(AttributeRegistry.SUMMON_DAMAGE);// changed from necromancy skill power, might be OP idk
+        AttributeInstance summonInstance = player.getAttribute(SkillcastingAttributes.SUMMON_DAMAGE);// changed from necromancy skill power, might be OP idk
         summonInstance.removeModifier(summonMod.id());
 
         if (summonStacks > 0 && ItemRegistry.SUMMONERS_WILL.get().isEquippedBy(player)) {

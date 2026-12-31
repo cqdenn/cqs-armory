@@ -1,7 +1,7 @@
 package com.example.cqsarmory.data.enchants;
 
 import com.mojang.serialization.MapCodec;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.*;

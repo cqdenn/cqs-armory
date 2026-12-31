@@ -1,8 +1,8 @@
 package com.example.cqsarmory.registry;
 
 import com.example.cqsarmory.CqsArmory;
-import io.redspace.skillcasting.data.skill.ISkillContainer;
-import io.redspace.skillcasting.data.skill.SkillContainer;
+import io.redspace.skillcasting.container.ISkillContainer;
+import io.redspace.skillcasting.container.SkillContainer;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.IEventBus;

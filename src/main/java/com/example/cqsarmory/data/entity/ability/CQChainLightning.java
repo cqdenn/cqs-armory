@@ -1,7 +1,7 @@
 package com.example.cqsarmory.data.entity.ability;
 
 import com.example.cqsarmory.mixin.ChainLightningMixin;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.ChainLightning;
 import io.redspace.ironsspellbooks.particle.ZapParticleOption;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;

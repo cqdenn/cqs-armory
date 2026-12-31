@@ -1,7 +1,7 @@
 package com.example.cqsarmory.data.entity.living;
 
 import com.example.cqsarmory.registry.EntityRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.magma_ball.FireField;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.network.syncher.EntityDataAccessor;

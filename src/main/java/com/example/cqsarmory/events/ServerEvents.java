@@ -31,29 +31,30 @@ import com.example.cqsarmory.network.*;
 import com.example.cqsarmory.registry.*;
 import com.example.cqsarmory.utils.CQtils;
 import io.redspace.bowattributes.registry.BowAttributes;
-import io.redspace.ironsspellbooks.api.config.SpellConfigParameter;
-import io.redspace.ironsspellbooks.api.events.config.ModifyDefaultConfigValuesEvent;
-import io.redspace.ironsspellbooks.api.magic.MagicData;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.spells.SpellDamageSource;
-import io.redspace.ironsspellbooks.api.spells.SpellcastingComponentTypes;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.config.spell_config.SpellConfigParameter;
+import io.redspace.ironsspellbooks.events.config.ModifyDefaultConfigValuesEvent;
+import io.redspace.ironsspellbooks.data.MagicData;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.spells.SpellDamageSource;
+import io.redspace.ironsspellbooks.spells.SpellcastingComponentTypes;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.ISSDamageTypes;
+import io.redspace.ironsspellbooks.data.ManaChangeSource;
 import io.redspace.ironsspellbooks.entity.spells.ChainLightning;
 import io.redspace.ironsspellbooks.entity.spells.acid_orb.AcidOrb;
 import io.redspace.ironsspellbooks.entity.spells.summoned_weapons.SummonedWeaponEntity;
 import io.redspace.ironsspellbooks.network.SyncManaPacket;
 import io.redspace.ironsspellbooks.particle.SparkParticleOptions;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
-import io.redspace.skillcasting.api.event.BuildCastContextEvent;
-import io.redspace.skillcasting.api.event.SkillCastEvent;
-import io.redspace.skillcasting.data.AbstractSkill;
+import io.redspace.skillcasting.event.BuildCastContextEvent;
+import io.redspace.skillcasting.event.SkillCastEvent;
+import io.redspace.skillcasting.skill.AbstractSkill;
 import io.redspace.skillcasting.summon.SummonHelper;
-import io.redspace.skillcasting.data.SkillcastingData;
-import io.redspace.skillcasting.data.cast.CastEndReason;
-import io.redspace.skillcasting.data.cast.CasterRef;
-import io.redspace.skillcasting.lifecycle.SkillcastingManager;
+import io.redspace.skillcasting.cast.SkillcastingData;
+import io.redspace.skillcasting.cast.CastEndReason;
+import io.redspace.skillcasting.cast.CasterRef;
+import io.redspace.skillcasting.cast.SkillcastingManager;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import io.redspace.skillcasting.registry.SkillcastingRegistries;
 import net.minecraft.core.BlockPos;
@@ -356,7 +357,7 @@ public class ServerEvents {
             }
             //mana steal
             if (manaStealLevel > 0 && player instanceof ServerPlayer serverPlayer) {
-                MagicData.get(serverPlayer).addMana(5 * manaStealLevel);
+                MagicData.get(serverPlayer).addMana(5 * manaStealLevel, ManaChangeSource.OTHER);
                 SyncManaPacket.syncFor(serverPlayer);
             }
             //speed steal
@@ -972,8 +973,8 @@ public class ServerEvents {
 
         if (ItemRegistry.ARCANE_BRAND.get().isEquippedBy(player) && player instanceof ServerPlayer serverPlayer) {
             var RING = ((ArcaneBrand) ItemRegistry.ARCANE_BRAND.get());
-            if ((MagicData.get(player).getMana() <= player.getAttributeValue(io.redspace.ironsspellbooks.api.registry.AttributeRegistry.MAX_MANA) * 0.1) && RING.tryProcCooldown(serverPlayer)) {
-                MagicData.get(serverPlayer).setMana((float) serverPlayer.getAttributeValue(io.redspace.ironsspellbooks.api.registry.AttributeRegistry.MAX_MANA));
+            if ((MagicData.get(player).getMana() <= player.getAttributeValue(io.redspace.ironsspellbooks.registries.AttributeRegistry.MAX_MANA) * 0.1) && RING.tryProcCooldown(serverPlayer)) {
+                MagicData.get(serverPlayer).setMana((float) serverPlayer.getAttributeValue(io.redspace.ironsspellbooks.registries.AttributeRegistry.MAX_MANA));
                 SyncManaPacket.syncFor(serverPlayer);
             }
         }

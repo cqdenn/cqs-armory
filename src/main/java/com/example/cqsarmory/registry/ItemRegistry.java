@@ -19,13 +19,14 @@ import com.example.cqsarmory.items.weapons.SpearItem;
 import com.example.cqsarmory.utils.CQItemPropertyHelper;
 import io.redspace.bowattributes.registry.BowAttributes;
 import io.redspace.ironslib.registry.IronsLibRegistries;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.registries.AttributeRegistry;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.item.UpgradeOrbItem;
 import io.redspace.ironsspellbooks.item.curios.CurioBaseItem;
 import io.redspace.ironsspellbooks.item.weapons.AttributeContainer;
 import io.redspace.ironsspellbooks.registries.ComponentRegistry;
-import io.redspace.skillcasting.data.skill.SkillData;
+import io.redspace.skillcasting.registry.SkillcastingAttributes;
+import io.redspace.skillcasting.skill.SkillData;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -498,7 +499,7 @@ public class ItemRegistry {
 
         var scythe = ITEMS.register(name + "_scythe",
                 () -> new ExtendedWeaponItem(material, CQItemPropertyHelper.weaponsetItem(fireRes).attributes(ExtendedWeaponItem
-                        .createAttributes(material, power, WeaponType.SCYTHE.attackDamage(), WeaponType.SCYTHE.attackSpeed(), new AttributeContainer[]{new AttributeContainer(AttributeRegistry.SUMMON_DAMAGE, 0.05 * material.getMult(), AttributeModifier.Operation.ADD_MULTIPLIED_BASE)})
+                        .createAttributes(material, power, WeaponType.SCYTHE.attackDamage(), WeaponType.SCYTHE.attackSpeed(), new AttributeContainer[]{new AttributeContainer(SkillcastingAttributes.SUMMON_DAMAGE, 0.05 * material.getMult(), AttributeModifier.Operation.ADD_MULTIPLIED_BASE)})
                 ), new SkillData(CQSpellRegistry.CHAIN_HOOK_SPELL, power.power()))
         );
 
@@ -570,7 +571,7 @@ public class ItemRegistry {
 
         var necromancy = ITEMS.register(name + "_necromancy_staff",
                 () -> new MagicStaffItem(material, CQItemPropertyHelper.weaponsetItem(fireRes).attributes(MagicStaffItem
-                        .createAttributes(material, power,WeaponType.STAFF.attackDamage(), WeaponType.STAFF.attackSpeed(), new AttributeContainer[]{new AttributeContainer(AttributeRegistry.BLOOD_SPELL_POWER, material.getSpellPower(), AttributeModifier.Operation.ADD_MULTIPLIED_BASE), new AttributeContainer(AttributeRegistry.SUMMON_DAMAGE, 0.05 * material.getMult(), AttributeModifier.Operation.ADD_MULTIPLIED_BASE), new AttributeContainer(AttributeRegistry.EVOCATION_SPELL_POWER, material.getSpellPower(), AttributeModifier.Operation.ADD_MULTIPLIED_BASE)})
+                        .createAttributes(material, power,WeaponType.STAFF.attackDamage(), WeaponType.STAFF.attackSpeed(), new AttributeContainer[]{new AttributeContainer(AttributeRegistry.BLOOD_SPELL_POWER, material.getSpellPower(), AttributeModifier.Operation.ADD_MULTIPLIED_BASE), new AttributeContainer(SkillcastingAttributes.SUMMON_DAMAGE, 0.05 * material.getMult(), AttributeModifier.Operation.ADD_MULTIPLIED_BASE), new AttributeContainer(AttributeRegistry.EVOCATION_SPELL_POWER, material.getSpellPower(), AttributeModifier.Operation.ADD_MULTIPLIED_BASE)})
                 ))
         );
 

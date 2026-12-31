@@ -3,7 +3,7 @@ package com.example.cqsarmory.data.entity.ability;
 import com.example.cqsarmory.data.AbilityData;
 import com.example.cqsarmory.registry.EntityRegistry;
 import com.example.cqsarmory.utils.CQtils;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.particle.BlastwaveParticleOptions;

@@ -1,9 +1,9 @@
 package com.example.cqsarmory.items.curios.coatings;
 
 import com.example.cqsarmory.items.curios.OnHitCoating;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.spells.ExtendedEvokerFang;
+import io.redspace.skillcasting.registry.SkillcastingAttributes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,7 +21,7 @@ public class FangCoating extends OnHitCoating {
     public void doOnHitEffect(Player attacker, LivingEntity target, float hitDamage) {
         int rings = Math.min(1 + ((int) hitDamage / 10), 7);
         int count = 5;
-        float damage = (float) ((hitDamage / 10) * attacker.getAttributeValue(AttributeRegistry.SUMMON_DAMAGE));
+        float damage = (float) ((hitDamage / 10) * attacker.getAttributeValue(SkillcastingAttributes.SUMMON_DAMAGE));
         Vec3 center = target.getEyePosition();
         Level level = attacker.level();
 

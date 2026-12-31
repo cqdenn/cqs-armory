@@ -1,10 +1,10 @@
 package com.example.cqsarmory.data.effects;
 
-import io.redspace.skillcasting.data.cast.CasterId;
+import io.redspace.skillcasting.cast.CasterId;
 import com.example.cqsarmory.data.entity.ability.GraveyardSkeleton;
 import com.example.cqsarmory.utils.CQtils;
-import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.registries.AttributeRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import net.minecraft.server.level.ServerLevel;

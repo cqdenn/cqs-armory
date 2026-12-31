@@ -2,8 +2,8 @@ package com.example.cqsarmory.registry;
 
 import com.example.cqsarmory.CqsArmory;
 import com.example.cqsarmory.spells.*;
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.skillcasting.data.AbstractSkill;
+import io.redspace.ironsspellbooks.spells.AbstractSpell;
+import io.redspace.skillcasting.skill.AbstractSkill;
 import io.redspace.skillcasting.registry.SkillcastingRegistries;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;

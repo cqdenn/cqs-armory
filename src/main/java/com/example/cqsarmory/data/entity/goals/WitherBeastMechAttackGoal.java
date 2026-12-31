@@ -2,9 +2,9 @@ package com.example.cqsarmory.data.entity.goals;
 
 import com.example.cqsarmory.data.entity.living.WitherBeast;
 import com.example.cqsarmory.data.entity.living.WitherBeast.Stage;
-import io.redspace.ironsspellbooks.api.util.CameraShakeData;
-import io.redspace.ironsspellbooks.api.util.CameraShakeManager;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.data.CameraShakeData;
+import io.redspace.ironsspellbooks.data.CameraShakeManager;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.GenericAnimatedWarlockAttackGoal;
 import io.redspace.skillcasting.animation.AttackAnimationData;
 import io.redspace.skillcasting.relation.Allyship;

@@ -1,9 +1,9 @@
 package com.example.cqsarmory.items.curios.coatings;
 
 import com.example.cqsarmory.items.curios.OnHitCoating;
-import io.redspace.skillcasting.data.SkillcastingData;
-import io.redspace.skillcasting.data.cast.CasterRef;
-import io.redspace.skillcasting.network.SkillcastingNetwork;
+import io.redspace.skillcasting.cast.SkillcastingData;
+import io.redspace.skillcasting.cast.CasterRef;
+import io.redspace.skillcasting.cast.SkillcastingManager;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -24,7 +24,7 @@ public class CosmicCoating extends OnHitCoating {
                     value.tick();
                 }
             });
-            SkillcastingNetwork.syncAllCooldowns(CasterRef.entity(serverPlayer), SkillcastingData.get(serverPlayer));
+            SkillcastingManager.syncCooldowns(CasterRef.entity(serverPlayer));
         }
     }
 }

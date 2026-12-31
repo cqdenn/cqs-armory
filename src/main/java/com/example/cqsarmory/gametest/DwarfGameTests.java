@@ -6,14 +6,14 @@ import com.example.cqsarmory.registry.CQSpellRegistry;
 import com.example.cqsarmory.registry.EntityRegistry;
 import com.example.cqsarmory.registry.ItemRegistry;
 import com.example.cqsarmory.utils.CQSkillContainerUtils;
-import io.redspace.skillcasting.api.event.SkillCastEvent;
+import io.redspace.skillcasting.event.SkillCastEvent;
 import io.redspace.skillcasting.cooldown.CooldownInstance;
-import io.redspace.skillcasting.data.AbstractSkill;
-import io.redspace.skillcasting.data.CastContext;
-import io.redspace.skillcasting.data.SkillcastingData;
-import io.redspace.skillcasting.data.skill.ISkillContainer;
-import io.redspace.skillcasting.data.skill.SkillData;
-import io.redspace.skillcasting.util.SkillcastingUtils;
+import io.redspace.skillcasting.skill.AbstractSkill;
+import io.redspace.skillcasting.cast.CastContext;
+import io.redspace.skillcasting.cast.SkillcastingData;
+import io.redspace.skillcasting.cast.SkillcastingManager;
+import io.redspace.skillcasting.container.ISkillContainer;
+import io.redspace.skillcasting.skill.SkillData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -304,7 +304,7 @@ public class DwarfGameTests {
             dwarf.setYBodyRot(east);
             dwarf.setYHeadRot(east);
             start[0] = dwarf.position();
-            helper.assertTrue(SkillcastingUtils.initiateMobCast(dwarf, CQSpellRegistry.LEAP_SPELL, 1, null), "leap is cast");
+            helper.assertTrue(SkillcastingManager.initiateMobCast(dwarf, CQSpellRegistry.LEAP_SPELL, 1, null), "leap is cast");
         });
         helper.onEachTick(() -> {
             if (start[0] == null) {

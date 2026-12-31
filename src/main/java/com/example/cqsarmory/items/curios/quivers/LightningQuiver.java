@@ -3,7 +3,7 @@ package com.example.cqsarmory.items.curios.quivers;
 import com.example.cqsarmory.data.entity.ability.AbilityArrow;
 import com.example.cqsarmory.data.entity.ability.LightningArrow;
 import com.example.cqsarmory.items.curios.SimpleDescriptiveQuiver;
-import io.redspace.skillcasting.data.skill.SkillData;
+import io.redspace.skillcasting.skill.SkillData;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 

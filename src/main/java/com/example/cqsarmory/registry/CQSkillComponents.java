@@ -2,7 +2,7 @@ package com.example.cqsarmory.registry;
 
 import com.example.cqsarmory.CqsArmory;
 import com.mojang.serialization.Codec;
-import io.redspace.skillcasting.data.component.ComponentType;
+import io.redspace.skillcasting.component.ComponentType;
 import io.redspace.skillcasting.registry.SkillcastingRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.neoforged.bus.api.IEventBus;

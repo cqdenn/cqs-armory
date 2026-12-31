@@ -2,7 +2,7 @@ package com.example.cqsarmory.data.effects;
 
 import com.example.cqsarmory.data.DamageData;
 import com.example.cqsarmory.registry.EntityDataAttachmentRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
+import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.effect.ISyncedMobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;

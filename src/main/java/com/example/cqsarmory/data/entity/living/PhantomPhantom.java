@@ -1,12 +1,12 @@
 package com.example.cqsarmory.data.entity.living;
 
-import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
-import io.redspace.ironsspellbooks.api.util.Utils;
-import io.redspace.skillcasting.data.cast.PreventDismount;
-import io.redspace.skillcasting.data.CastContext;
-import io.redspace.skillcasting.data.cast.CastSource;
-import io.redspace.skillcasting.data.cast.CasterRef;
-import io.redspace.skillcasting.lifecycle.SkillcastingManager;
+import io.redspace.ironsspellbooks.registries.SpellRegistry;
+import io.redspace.ironsspellbooks.util.Utils;
+import io.redspace.skillcasting.cast.PreventDismount;
+import io.redspace.skillcasting.cast.CastContext;
+import io.redspace.skillcasting.cast.CastSource;
+import io.redspace.skillcasting.cast.CasterRef;
+import io.redspace.skillcasting.cast.SkillcastingManager;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;

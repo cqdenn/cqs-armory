@@ -1,8 +1,8 @@
 package com.example.cqsarmory.items.curios;
 
 import com.example.cqsarmory.registry.CQComponentRegistry;
-import io.redspace.skillcasting.data.skill.ISkillContainer;
-import io.redspace.skillcasting.data.skill.SkillData;
+import io.redspace.skillcasting.container.ISkillContainer;
+import io.redspace.skillcasting.skill.SkillData;
 
 public class SpellHolderBooster extends BoosterBaseItem {
 

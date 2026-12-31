@@ -5,7 +5,7 @@ import com.example.cqsarmory.registry.ExtendedWeaponTier;
 import com.example.cqsarmory.registry.WeaponPower;
 import com.example.cqsarmory.registry.WeaponType;
 import io.redspace.ironsspellbooks.entity.spells.thrown_spear.ThrownSpear;
-import io.redspace.skillcasting.data.skill.SkillData;
+import io.redspace.skillcasting.skill.SkillData;
 import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;

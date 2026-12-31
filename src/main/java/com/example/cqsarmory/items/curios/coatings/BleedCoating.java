@@ -3,8 +3,8 @@ package com.example.cqsarmory.items.curios.coatings;
 import com.example.cqsarmory.items.curios.OnHitCoating;
 import com.example.cqsarmory.registry.CQComponentRegistry;
 import com.example.cqsarmory.utils.CQtils;
-import io.redspace.skillcasting.data.skill.ISkillContainer;
-import io.redspace.skillcasting.data.skill.SkillData;
+import io.redspace.skillcasting.container.ISkillContainer;
+import io.redspace.skillcasting.skill.SkillData;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
