@@ -1,0 +1,18 @@
+{
+  "type": "cqs_armory:dwarven_village",
+  "biomes": "#cqs_armory:has_structure/dwarven_village",
+  "building_pool": "cqs_armory:dwarven_caves/village/houses/all",
+  "spawn_overrides": {},
+  "start_height": {
+    "type": "minecraft:uniform",
+    "min_inclusive": {
+      "above_bottom": 12
+    },
+    "max_inclusive": {
+      "absolute": 6
+    }
+  },
+  "start_pool": "cqs_armory:dwarven_caves/village/start_pool",
+  "step": "underground_structures",
+  "terrain_adaptation": "none"
+}

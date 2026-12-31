@@ -1,0 +1,14 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "cqs_armory:dwarven_caves/village/waterfall_farm",
+        "processors": "cqs_armory:dwarven_caves_village",
+        "projection": "rigid"
+      }
+    }
+  ]
+}

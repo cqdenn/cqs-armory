@@ -1,5 +1,6 @@
 package com.example.cqsarmory.registry;
 
+import com.mojang.serialization.Codec;
 import com.example.cqsarmory.CqsArmory;
 import com.example.cqsarmory.data.AbilityData;
 import com.example.cqsarmory.data.DamageData;
@@ -25,6 +26,9 @@ public class EntityDataAttachmentRegistry {
     );
     public static final Supplier<AttachmentType<DoubleJumpData>> DOUBLE_JUMP_DATA = ATTACHMENT_TYPES.register(
             "double_jump_data", () -> AttachmentType.builder(() -> new DoubleJumpData()).build()
+    );
+    public static final Supplier<AttachmentType<Boolean>> DWARVEN_VILLAGE_ROADS_LAID = ATTACHMENT_TYPES.register(
+            "dwarven_village_roads_laid", () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).build()
     );
 
 }
