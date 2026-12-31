@@ -1,4 +1,4 @@
-// 1.21.1	2026-11-07T16:31:07.8368015	Recipes
+// 1.21.1	2026-12-31T17:16:55.0810279	Recipes
 3170385a8f6f114d92d5ba0ece551039dc1c7174 data/cqs_armory/advancement/recipes/combat/amethyst_arcane_staff.json
 578afef1b3cd8c343569e8b69ea5f87f84434393 data/cqs_armory/advancement/recipes/combat/amethyst_crossbow.json
 26d63565ea994e64457eec22be6443e053410ce1 data/cqs_armory/advancement/recipes/combat/amethyst_fire_staff.json
@@ -614,7 +614,7 @@ ba33636f7355a842ce7a7b51dd268cc973681a06 data/cqs_armory/recipe/obsidian_shortbo
 d57e9e4020e05bd162d7543f412949bcbd2f183f data/cqs_armory/recipe/poison_coating.json
 0ea58dd835b1174688bd7ceb72513e3e0177f690 data/cqs_armory/recipe/poison_quiver.json
 6d1daf89f53618e32fe6f0b4961a79b5c3452d30 data/cqs_armory/recipe/quickdraw.json
-7b26786cfc05111c4a06f53e168d37ca1f3cebbb data/cqs_armory/recipe/rampart_talisman.json
+2ab234c8de3783a8234d3d95d91c89dca66b7f86 data/cqs_armory/recipe/rampart_talisman.json
 27b6cc58d55dae99ff555d097c6ddcaea2029b2e data/cqs_armory/recipe/ranger_talisman.json
 96fe1c909d97dc0cd049b60f7b218c55afa37cf7 data/cqs_armory/recipe/retaliate.json
 a837ec3b3df2af05079abb458a2694ed0fd945bd data/cqs_armory/recipe/root_brand.json
