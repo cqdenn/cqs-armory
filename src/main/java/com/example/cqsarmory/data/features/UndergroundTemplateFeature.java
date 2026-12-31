@@ -1,6 +1,7 @@
 package com.example.cqsarmory.data.features;
 
 import com.example.cqsarmory.data.structure.AirOnlyProcessor;
+import com.example.cqsarmory.data.structure.DwarvenVillagePiece;
 import com.example.cqsarmory.registry.BiomesRegistry;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -16,6 +17,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -67,7 +69,8 @@ public class UndergroundTemplateFeature extends Feature<UndergroundTemplateFeatu
 
         BlockPos cornerPos = floorPos.offset(-template.getSize(rotation).getX() / 2, 0, -template.getSize(rotation).getZ() / 2);
         BlockPos placePos = template.getZeroPositionWithTransform(cornerPos, Mirror.NONE, rotation);
-        if (!canPlace(level, placePos, template, settings)) {
+        if (!canPlace(level, placePos, template, settings)
+                || DwarvenVillagePiece.isBuildingNear(level, template.getBoundingBox(settings, placePos), new ChunkPos(context.origin()))) {
             return false;
         }
 

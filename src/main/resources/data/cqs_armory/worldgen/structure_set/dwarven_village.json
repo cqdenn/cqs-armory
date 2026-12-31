@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "cqs_armory:dwarven_village",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1807351142,
+    "spacing": 5,
+    "separation": 4
+  }
+}

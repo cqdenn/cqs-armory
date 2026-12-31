@@ -1,6 +1,9 @@
 package com.example.cqsarmory.events;
 
 
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.event.level.ChunkEvent;
+import com.example.cqsarmory.data.structure.DwarvenVillageRoads;
 import com.example.cqsarmory.CqsArmory;
 import com.example.cqsarmory.config.ServerConfigs;
 import com.example.cqsarmory.data.AbilityData;
@@ -1538,4 +1541,10 @@ public class ServerEvents {
         FIXME TODO
     }*/
 
+    @SubscribeEvent
+    public static void layDwarvenVillageRoads(ChunkEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            DwarvenVillageRoads.onChunkLoad(level, event.getChunk());
+        }
+    }
 }

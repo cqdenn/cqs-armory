@@ -1,0 +1,122 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 30,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "cqs_armory:dwarven_caves/village/house",
+        "processors": "cqs_armory:dwarven_caves_village",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 12,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "cqs_armory:dwarven_caves/village/storehouse",
+        "processors": "cqs_armory:dwarven_caves_village",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 6,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "cqs_armory:dwarven_caves/village/blacksmith",
+        "processors": "cqs_armory:dwarven_caves_village",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 6,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "cqs_armory:dwarven_caves/village/library",
+        "processors": "cqs_armory:dwarven_caves_village",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 6,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "cqs_armory:dwarven_caves/village/wheat_farm",
+        "processors": "cqs_armory:dwarven_caves_village",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 6,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "cqs_armory:dwarven_caves/village/potato_farm",
+        "processors": "cqs_armory:dwarven_caves_village",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 6,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "cqs_armory:dwarven_caves/village/carrot_farm",
+        "processors": "cqs_armory:dwarven_caves_village",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "cqs_armory:dwarven_caves/features/ore_coal",
+        "processors": "cqs_armory:dwarven_caves_village_ore",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "cqs_armory:dwarven_caves/features/ore_copper",
+        "processors": "cqs_armory:dwarven_caves_village_ore",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "cqs_armory:dwarven_caves/features/ore_iron",
+        "processors": "cqs_armory:dwarven_caves_village_ore",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "cqs_armory:dwarven_caves/features/ore_gold",
+        "processors": "cqs_armory:dwarven_caves_village_ore",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "cqs_armory:dwarven_caves/features/ore_emerald",
+        "processors": "cqs_armory:dwarven_caves_village_ore",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "cqs_armory:dwarven_caves/features/ore_diamond",
+        "processors": "cqs_armory:dwarven_caves_village_ore",
+        "projection": "rigid"
+      }
+    }
+  ]
+}

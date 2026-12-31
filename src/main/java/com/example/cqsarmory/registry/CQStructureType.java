@@ -1,5 +1,6 @@
 package com.example.cqsarmory.registry;
 
+import com.example.cqsarmory.data.structure.DwarvenVillageStructure;
 import com.example.cqsarmory.data.structure.UndergroundNoCarveStructure;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.levelgen.structure.StructureType;
@@ -13,4 +14,7 @@ public class CQStructureType {
 
     public static final DeferredHolder<StructureType<?>, StructureType<UndergroundNoCarveStructure>> UNDERGROUND_NO_CARVE =
             STRUCTURE_TYPES.register("underground_no_carve", () -> () -> UndergroundNoCarveStructure.CODEC);
+
+    public static final DeferredHolder<StructureType<?>, StructureType<DwarvenVillageStructure>> DWARVEN_VILLAGE =
+            STRUCTURE_TYPES.register("dwarven_village", () -> () -> DwarvenVillageStructure.CODEC);
 }

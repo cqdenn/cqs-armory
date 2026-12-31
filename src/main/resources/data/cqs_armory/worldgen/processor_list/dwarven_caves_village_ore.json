@@ -1,0 +1,13 @@
+{
+  "processors": [
+    {
+      "processor_type": "cqs_armory:air_only"
+    },
+    {
+      "processor_type": "irons_spellbooks:foundation",
+      "block": {
+        "Name": "minecraft:tuff_bricks"
+      }
+    }
+  ]
+}
