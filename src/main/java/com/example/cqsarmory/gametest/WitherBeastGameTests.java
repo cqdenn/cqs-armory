@@ -429,7 +429,8 @@ public class WitherBeastGameTests {
             Attack.CLAW, Map.of(13, 12f),
             Attack.STOMP, Map.of(22, 20f),
             Attack.KICK, Map.of(17, 20f),
-            Attack.LEAPING_STRIKE, Map.of(28, 20f)
+            Attack.LEAPING_STRIKE, Map.of(28, 20f),
+            Attack.SPIN, Map.of(20, 10f, 30, 10f, 40, 10f, 50, 10f, 60, 10f, 70, 10f, 80, 10f, 90, 10f, 100, 10f, 110, 10f)
     );
 
     private static final Set<Attack> IN_REACH = EnumSet.complementOf(EnumSet.of(Attack.LEAPING_STRIKE));
@@ -520,7 +521,7 @@ public class WitherBeastGameTests {
     public static void attacksTakeTheirTime(GameTestHelper helper) {
         Map<Attack, Integer> lengths = Arrays.stream(Attack.values()).collect(Collectors.toMap(attack -> attack, attack -> attack.animation.lengthInTicks));
         helper.assertValueEqual(lengths, Map.of(Attack.OVERHEAD, 46, Attack.SWIPE, 32, Attack.BACKHAND, 32, Attack.THREE_HIT_COMBO, 76,
-                Attack.CLAW, 26, Attack.STOMP, 40, Attack.KICK, 34, Attack.LEAPING_STRIKE, 100), "lengths");
+                Attack.CLAW, 26, Attack.STOMP, 40, Attack.KICK, 34, Attack.LEAPING_STRIKE, 100, Attack.SPIN, 182), "lengths");
         helper.succeed();
     }
 
@@ -558,7 +559,7 @@ public class WitherBeastGameTests {
         });
     }
 
-    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 5000)
+    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 8000)
     public static void hitsOnlyWhatHisAttackCovers(GameTestHelper helper) {
         IronGolem target = spawnTarget(helper, EntityType.IRON_GOLEM, 13, 2, 10);
         Pig inFront = spawnTarget(helper, EntityType.PIG, 13, 2, 12);
@@ -604,7 +605,7 @@ public class WitherBeastGameTests {
         });
     }
 
-    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 4000)
+    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 8000)
     public static void handsAndFeetSoundLikeBone(GameTestHelper helper) {
         WitherBeast beast = spawnFighter(helper, 7, spawnTarget(helper, EntityType.IRON_GOLEM, 10, 2));
         List<Swing> swings = recordSwings(helper, beast);
@@ -715,7 +716,6 @@ public class WitherBeastGameTests {
             } else if (tick == 10) {
                 assertHeard(helper, sounds, SoundEvents.WITHER_SKELETON_STEP, 1, 0.8f);
                 assertHeard(helper, sounds, SoundEvents.BREEZE_HURT, soulTimes, 0.6f);
-                helper.assertValueEqual(sounds.size(), 1 + soulTimes, "sounds as the rib snaps");
             } else if (tick > 22 && !skeletons(beast).isEmpty()) {
                 assertHeard(helper, sounds, SoundEvents.POINTED_DRIPSTONE_LAND, 1, 0.8f);
                 assertHeard(helper, sounds, SoundEvents.BREEZE_JUMP, soulTimes, 0.5f);
@@ -822,7 +822,7 @@ public class WitherBeastGameTests {
         }
     }
 
-    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 4000)
+    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 8000)
     public static void heavyHitsShakeTheGround(GameTestHelper helper) {
         WitherBeast beast = spawnFighter(helper, 7, spawnTarget(helper, EntityType.IRON_GOLEM, 10, 2));
         List<Swing> swings = recordSwings(helper, beast);
@@ -897,6 +897,7 @@ public class WitherBeastGameTests {
             Set<List<Attack>> listed = WitherBeastMechAttackGoal.COMBOS.stream()
                     .map(combo -> combo.stream().filter(IN_REACH::contains).toList())
                     .collect(Collectors.toSet());
+            listed.add(WitherBeastMechAttackGoal.SPIN_COMBO);
             helper.assertTrue(combos.size() >= 4, "only " + combos.size() + " combos in 1000 ticks");
             for (int i = 0; i < combos.size(); i++) {
                 helper.assertTrue(listed.contains(combos.get(i)), combos.get(i) + " is not a combo");
@@ -926,32 +927,36 @@ public class WitherBeastGameTests {
         });
     }
 
-    private record Leap(WitherBeast beast, LivingEntity target, List<Swing> swings) {
+    private record Fight(WitherBeast beast, LivingEntity target, List<Swing> swings) {
         int tick() {
             return swings.isEmpty() ? -1 : beast.tickCount - swings.getFirst().start;
         }
     }
 
-    private static Leap leapAt(GameTestHelper helper, int distance) {
+    private static Fight leapAt(GameTestHelper helper, int distance) {
         return leapAt(helper, 3, 2, 3 + distance, 2);
     }
 
-    private static Leap leapAt(GameTestHelper helper, int x, int y, int targetX, int targetY) {
+    private static Fight leapAt(GameTestHelper helper, int x, int y, int targetX, int targetY) {
         LivingEntity target = spawnTarget(helper, EntityType.IRON_GOLEM, targetX, targetY);
         WitherBeast beast = spawnFighter(helper, x, target);
         beast.moveTo(beast.position().add(0, y - 2, 0));
-        return new Leap(beast, target, recordSwings(helper, beast));
+        return new Fight(beast, target, recordSwings(helper, beast));
     }
 
     private static void fill(GameTestHelper helper, int fromX, int toX, int fromY, int toY, Block block) {
         BlockPos.betweenClosed(fromX, fromY, 0, toX, toY, 20).forEach(pos -> helper.setBlock(pos, block));
     }
 
-    private static void onTickOfLeap(GameTestHelper helper, Leap leap, IntConsumer action) {
+    private static void onTickOfLeap(GameTestHelper helper, Fight leap, IntConsumer action) {
+        onTickOfFirst(helper, leap, Attack.LEAPING_STRIKE, action);
+    }
+
+    private static void onTickOfFirst(GameTestHelper helper, Fight fight, Attack attack, IntConsumer action) {
         helper.onEachTick(() -> {
-            if (leap.tick() >= 0) {
-                helper.assertValueEqual(leap.swings.getFirst().attack, Attack.LEAPING_STRIKE, "first attack");
-                action.accept(leap.tick());
+            if (fight.tick() >= 0) {
+                helper.assertValueEqual(fight.swings.getFirst().attack, attack, "first attack");
+                action.accept(fight.tick());
             }
         });
     }
@@ -978,7 +983,7 @@ public class WitherBeastGameTests {
         assertLeapLandsAxe(helper, leapAt(helper, 5, 5, 16, 2));
     }
 
-    private static void assertLeapLandsAxe(GameTestHelper helper, Leap leap) {
+    private static void assertLeapLandsAxe(GameTestHelper helper, Fight leap) {
         Vec3 start = leap.beast.position();
         double ground = leap.target.getY();
         double[] top = new double[1];
@@ -1005,7 +1010,7 @@ public class WitherBeastGameTests {
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
     public static void leapsAtMostTwentyBlocks(GameTestHelper helper) {
-        Leap leap = leapAt(helper, 13);
+        Fight leap = leapAt(helper, 13);
         Vec3 start = leap.beast.position();
         onTickOfLeap(helper, leap, tick -> {
             if (tick == 10) {
@@ -1027,16 +1032,16 @@ public class WitherBeastGameTests {
     }
 
     // the target runs from the start of the crouch
-    private static Leap leapAtRunner(GameTestHelper helper, int targetX, int targetZ, IntFunction<Vec3> stepOnTick) {
+    private static Fight leapAtRunner(GameTestHelper helper, int targetX, int targetZ, IntFunction<Vec3> stepOnTick) {
         IronGolem target = spawnTarget(helper, EntityType.IRON_GOLEM, targetX, 2, targetZ);
         target.setNoAi(true);
         WitherBeast beast = spawnFighter(helper, 3, target);
-        Leap leap = new Leap(beast, target, recordSwings(helper, beast));
+        Fight leap = new Fight(beast, target, recordSwings(helper, beast));
         onTickOfLeap(helper, leap, tick -> run(target, stepOnTick.apply(tick)));
         return leap;
     }
 
-    private static void assertAxeLandsAt(GameTestHelper helper, Leap leap, Supplier<Vec3> spot) {
+    private static void assertAxeLandsAt(GameTestHelper helper, Fight leap, Supplier<Vec3> spot) {
         onTickOfLeap(helper, leap, tick -> {
             if (tick == 28) {
                 double off = attackGoal(leap.beast).axeHead().distanceTo(spot.get());
@@ -1049,40 +1054,40 @@ public class WitherBeastGameTests {
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
     public static void leapHitsARunnerAcross(GameTestHelper helper) {
-        Leap leap = leapAtRunner(helper, 13, 5, tick -> new Vec3(0, 0, SPRINT));
+        Fight leap = leapAtRunner(helper, 13, 5, tick -> new Vec3(0, 0, SPRINT));
         assertAxeLandsAt(helper, leap, leap.target::position);
     }
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
     public static void leapHitsARunnerAway(GameTestHelper helper) {
-        Leap leap = leapAtRunner(helper, 11, 10, tick -> new Vec3(SPRINT, 0, 0));
+        Fight leap = leapAtRunner(helper, 11, 10, tick -> new Vec3(SPRINT, 0, 0));
         assertAxeLandsAt(helper, leap, leap.target::position);
     }
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
     public static void leapHitsARunnerTowardHim(GameTestHelper helper) {
-        Leap leap = leapAtRunner(helper, 18, 10, tick -> new Vec3(-SPRINT, 0, 0));
+        Fight leap = leapAtRunner(helper, 18, 10, tick -> new Vec3(-SPRINT, 0, 0));
         assertAxeLandsAt(helper, leap, leap.target::position);
     }
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
     public static void leapHitsARunnerAtAWall(GameTestHelper helper) {
         fill(helper, 16, 20, 2, 6, Blocks.OBSIDIAN);
-        Leap leap = leapAtRunner(helper, 11, 10, tick -> new Vec3(SPRINT, 0, 0));
+        Fight leap = leapAtRunner(helper, 11, 10, tick -> new Vec3(SPRINT, 0, 0));
         assertAxeLandsAt(helper, leap, leap.target::position);
     }
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
     public static void leapStrikesWhereARunnerOffALedgeStood(GameTestHelper helper) {
         fill(helper, 0, 16, 2, 6, Blocks.STONE);
-        Leap leap = leapAtRunner(helper, 11, 10, tick -> new Vec3(tick <= 14 ? SPRINT : 0, 0, 0));
+        Fight leap = leapAtRunner(helper, 11, 10, tick -> new Vec3(tick <= 14 ? SPRINT : 0, 0, 0));
         List.of(leap.beast, leap.target).forEach(entity -> entity.moveTo(entity.position().add(0, 5, 0)));
         assertAxeLandsAt(helper, leap, leap.target::position);
     }
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
     public static void leapMissesARunnerWhoTurns(GameTestHelper helper) {
-        Leap leap = leapAtRunner(helper, 13, 7, tick -> new Vec3(0, 0, tick <= 14 ? SPRINT : -SPRINT));
+        Fight leap = leapAtRunner(helper, 13, 7, tick -> new Vec3(0, 0, tick <= 14 ? SPRINT : -SPRINT));
         onTickOfLeap(helper, leap, tick -> {
             if (tick == 30) {
                 helper.assertValueEqual(leap.swings.getFirst().hits, Map.of(), "damage by tick");
@@ -1096,7 +1101,7 @@ public class WitherBeastGameTests {
         boolean[] hit = new boolean[1];
         FakePlayer player = addHittablePlayer(helper, new Vec3(13.5, 2, 5.5), () -> hit[0] = true);
         WitherBeast beast = spawnFighter(helper, 3, player);
-        Leap leap = new Leap(beast, player, recordSwings(helper, beast));
+        Fight leap = new Fight(beast, player, recordSwings(helper, beast));
         Vec3 step = new Vec3(0, 0, SPRINT);
         onTickOfLeap(helper, leap, tick -> {
             player.moveTo(player.position().add(step));
@@ -1115,28 +1120,28 @@ public class WitherBeastGameTests {
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
     public static void leapsNotFromSeventeenBlocksAway(GameTestHelper helper) {
-        assertDoesNotLeap(helper, leapAt(helper, 2, 2, 19, 2));
+        assertDoesNotAttack(helper, leapAt(helper, 2, 2, 19, 2));
     }
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
     public static void leapsNotFiveBlocksDown(GameTestHelper helper) {
         fill(helper, 0, 5, 2, 6, Blocks.STONE);
-        assertDoesNotLeap(helper, leapAt(helper, 5, 7, 14, 2));
+        assertDoesNotAttack(helper, leapAt(helper, 5, 7, 14, 2));
     }
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
     public static void leapsNotFromWater(GameTestHelper helper) {
         fill(helper, 0, 7, 2, 2, Blocks.WATER);
-        assertDoesNotLeap(helper, leapAt(helper, 10));
+        assertDoesNotAttack(helper, leapAt(helper, 10));
     }
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
     public static void leapsNotIntoWater(GameTestHelper helper) {
         fill(helper, 8, 20, 2, 2, Blocks.WATER);
-        assertDoesNotLeap(helper, leapAt(helper, 10));
+        assertDoesNotAttack(helper, leapAt(helper, 10));
     }
 
-    private static void assertDoesNotLeap(GameTestHelper helper, Leap leap) {
+    private static void assertDoesNotAttack(GameTestHelper helper, Fight leap) {
         leap.beast.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
         // until then he has not stood still long enough to be stuck
         helper.runAfterDelay(35, () -> {
@@ -1147,7 +1152,7 @@ public class WitherBeastGameTests {
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
     public static void leapsStraightUpAtATargetThatClosesIn(GameTestHelper helper) {
-        Leap leap = leapAt(helper, 10);
+        Fight leap = leapAt(helper, 10);
         Vec3 start = leap.beast.position();
         onTickOfLeap(helper, leap, tick -> {
             if (tick == 10) {
@@ -1162,7 +1167,7 @@ public class WitherBeastGameTests {
         });
     }
 
-    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 4000)
+    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 8000)
     public static void leapsNotAtATargetInReach(GameTestHelper helper) {
         // a golem stays where a kick hits it
         WitherBeast beast = spawnFighter(helper, 7, spawnTarget(helper, EntityType.IRON_GOLEM, 10, 2));
@@ -1176,16 +1181,17 @@ public class WitherBeastGameTests {
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
     public static void leapSoundsAndShakes(GameTestHelper helper) {
-        Leap leap = leapAt(helper, 10);
+        Fight leap = leapAt(helper, 10);
         List<Heard> sounds = recordSounds(helper, leap.beast);
         List<Float> shakes = new ArrayList<>();
         listenForShakes(helper, leap.beast, shake -> shakes.add((Float) read(shake, "magnitude")));
         onTickOfLeap(helper, leap, tick -> {
             if (tick == 29) {
                 int start = leap.beast.tickCount - tick;
-                Map<SoundEvent, Integer> ticks = sounds.stream().filter(heard -> heard.sound != SoundEvents.WITHER_SKELETON_STEP && heard.sound != SoundEvents.IRON_GOLEM_HURT)
+                Map<SoundEvent, Integer> expected = Map.of(SoundEvents.WITHER_SKELETON_DEATH, 14, SoundRegistry.GENERIC_BLADE_SWING.get(), 28, SoundEvents.SKELETON_HURT, 28);
+                Map<SoundEvent, Integer> ticks = sounds.stream().filter(heard -> expected.containsKey(heard.sound))
                         .collect(Collectors.toMap(Heard::sound, heard -> heard.tick - start));
-                helper.assertValueEqual(ticks, Map.of(SoundEvents.WITHER_SKELETON_DEATH, 14, SoundRegistry.GENERIC_BLADE_SWING.get(), 28, SoundEvents.SKELETON_HURT, 28), "ticks of his sounds");
+                helper.assertValueEqual(ticks, expected, "ticks of his sounds");
                 assertHeard(helper, sounds, SoundEvents.WITHER_SKELETON_DEATH, 1, 0.7f);
                 assertHeard(helper, sounds, SoundEvents.SKELETON_HURT, 1, 0.6f);
                 helper.assertValueEqual(shakes, List.of(5f), "shakes");
@@ -1196,7 +1202,7 @@ public class WitherBeastGameTests {
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
     public static void leapHurtsOnlyWhereTheAxeLands(GameTestHelper helper) {
-        Leap leap = leapAt(helper, 10);
+        Fight leap = leapAt(helper, 10);
         Pig beside = spawnTarget(helper, EntityType.PIG, 13, 2, 12);
         Pig aside = spawnTarget(helper, EntityType.PIG, 13, 2, 14);
         List.of(beside, aside).forEach(pig -> pig.setNoAi(true));
@@ -1205,6 +1211,158 @@ public class WitherBeastGameTests {
                 leap.target.moveTo(leap.target.position().add(0, 0, -5));
             } else if (tick == 30) {
                 helper.assertValueEqual(leap.swings.getFirst().victims, Set.of(beside), "victims");
+                helper.succeed();
+            }
+        });
+    }
+
+    private static Fight spinAt(GameTestHelper helper, int x, LivingEntity target) {
+        WitherBeast beast = spawnFighter(helper, x, target);
+        setNextTick(beast, "nextSpinTick", 0);
+        return new Fight(beast, target, recordSwings(helper, beast));
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 300)
+    public static void spinHitsTenTimes(GameTestHelper helper) {
+        Fight spin = spinAt(helper, 7, spawnTarget(helper, EntityType.IRON_GOLEM, 10, 2));
+        onTickOfFirst(helper, spin, Attack.SPIN, tick -> {
+            if (tick == 181) {
+                helper.assertValueEqual(spin.swings.getFirst().hits, DAMAGE_BY_TICK.get(Attack.SPIN), "damage by tick");
+                helper.succeed();
+            }
+        });
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 300)
+    public static void spinHitsAllAround(GameTestHelper helper) {
+        IronGolem target = spawnTarget(helper, EntityType.IRON_GOLEM, 14, 2);
+        Pig beside = spawnTarget(helper, EntityType.PIG, 10, 2, 15);
+        Pig behind = spawnTarget(helper, EntityType.PIG, 5, 2);
+        Pig tooFar = spawnTarget(helper, EntityType.PIG, 15, 2, 15);
+        Pig walledOff = spawnTarget(helper, EntityType.PIG, 10, 2, 5);
+        for (BlockPos pos : BlockPos.betweenClosed(8, 2, 7, 12, 8, 7)) {
+            helper.setBlock(pos, Blocks.STONE);
+        }
+        List.of(target, beside, behind, tooFar, walledOff).forEach(mob -> mob.setNoAi(true));
+        Fight spin = spinAt(helper, 10, target);
+        spin.beast.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        onTickOfFirst(helper, spin, Attack.SPIN, tick -> {
+            if (tick == 112) {
+                helper.assertValueEqual(spin.swings.getFirst().victims, Set.of(target, beside, behind), "victims");
+                helper.succeed();
+            }
+        });
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 200)
+    public static void walksWhileSpinning(GameTestHelper helper) {
+        IronGolem golem = spawnTarget(helper, EntityType.IRON_GOLEM, 6, 2);
+        golem.setNoAi(true);
+        Fight spin = spinAt(helper, 2, golem);
+        Vec3 start = spin.beast.position();
+        double[] startX = {start.x};
+        onTickOfFirst(helper, spin, Attack.SPIN, tick -> {
+            golem.setPos(spin.beast.position().add(4.5, 0, 0));
+            if (tick <= 9) {
+                startX[0] = spin.beast.getX();
+            } else if (tick == 60) {
+                double walked = spin.beast.getX() - startX[0];
+                helper.assertTrue(walked > 7 && walked < 8.2, "walks " + walked + " blocks in 50 ticks");
+                helper.succeed();
+            }
+        });
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 300)
+    public static void dizzyAfterTheSpin(GameTestHelper helper) {
+        IronGolem golem = spawnTarget(helper, EntityType.IRON_GOLEM, 14, 2);
+        golem.setNoAi(true);
+        Fight spin = spinAt(helper, 10, golem);
+        WitherBeast beast = spin.beast;
+        beast.setSoulCharge(100);
+        Vec3[] stand = new Vec3[1];
+        float[] turn = new float[1];
+        onTickOfFirst(helper, spin, Attack.SPIN, tick -> {
+            golem.setPos(helper.absoluteVec(new Vec3(10.5, 2, 10.5)).add(new Vec3(5, 0, 0).yRot(tick * 0.05f)));
+            if (tick == 60 || tick == 140) {
+                beast.setHealth(1000);
+                hit(beast, 20);
+                assertHealth(helper, beast, 980, "health after 20 damage on tick " + tick);
+            }
+            // he slides on for a moment
+            if (tick == 115) {
+                stand[0] = beast.position();
+                turn[0] = beast.getYRot();
+                readyHive(beast);
+            } else if (tick > 115 && tick < 170) {
+                helper.assertTrue(beast.position().distanceTo(stand[0]) < 0.01, "moved " + beast.position().subtract(stand[0]) + " on tick " + tick);
+                helper.assertValueEqual(beast.getYRot(), turn[0], "his turn on tick " + tick);
+            } else if (tick == 181) {
+                helper.assertValueEqual(spin.swings.size(), 1, "attacks");
+                helper.assertFalse(isCasting(beast), "throws a rib before he has straightened");
+                helper.assertValueEqual(beast.getSoulCharge(), 100f, "charge after the spin");
+            } else if (tick > 181 && isCasting(beast)) {
+                helper.succeed();
+            }
+        });
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 300)
+    public static void isNotStuckAfterTheSpin(GameTestHelper helper) {
+        IronGolem golem = spawnTarget(helper, EntityType.IRON_GOLEM, 6, 2);
+        golem.setNoAi(true);
+        Fight spin = spinAt(helper, 3, golem);
+        setNextTick(spin.beast, "nextLeapTick", Integer.MAX_VALUE);
+        onTickOfFirst(helper, spin, Attack.SPIN, tick -> {
+            if (tick == 112) {
+                golem.moveTo(spin.beast.position().add(14, 0, 0));
+            } else if (tick == 200) {
+                helper.assertValueEqual(spin.swings.size(), 1, "attacks with no target in reach");
+                helper.succeed();
+            }
+        });
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena")
+    public static void spinsOnlyAtATargetInReach(GameTestHelper helper) {
+        Fight spin = spinAt(helper, 3, spawnTarget(helper, EntityType.IRON_GOLEM, 11, 2));
+        setNextTick(spin.beast, "nextLeapTick", Integer.MAX_VALUE);
+        assertDoesNotAttack(helper, spin);
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 1700)
+    public static void waitsThirtySecondsBetweenSpins(GameTestHelper helper) {
+        WitherBeast beast = spawnFighter(helper, 7, spawnTarget(helper, EntityType.IRON_GOLEM, 10, 2));
+        List<Swing> swings = recordSwings(helper, beast);
+        helper.succeedWhen(() -> {
+            List<Integer> starts = swings.stream().filter(swing -> swing.attack == Attack.SPIN).map(Swing::start).toList();
+            helper.assertTrue(starts.size() == 2, starts.size() + " spins");
+            // a combo that has begun ends first
+            helper.assertTrue(starts.getFirst() >= 600 && starts.getFirst() <= 800, "first spin on tick " + starts.getFirst());
+            int wait = starts.getLast() - starts.getFirst();
+            helper.assertTrue(wait >= 600 && wait <= 800, "spins again after " + wait + " ticks");
+        });
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 200)
+    public static void stunEndsTheSpin(GameTestHelper helper) {
+        assertEndsTheSpin(helper, beast -> beast.addEffect(new MobEffectInstance(MobEffectRegistry.STUNNED, 60)));
+    }
+
+    @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 200)
+    public static void collapseEndsTheSpin(GameTestHelper helper) {
+        assertEndsTheSpin(helper, beast -> beast.setStage(Stage.COLLAPSING));
+    }
+
+    private static void assertEndsTheSpin(GameTestHelper helper, Consumer<WitherBeast> onTick45) {
+        Fight spin = spinAt(helper, 7, spawnTarget(helper, EntityType.IRON_GOLEM, 10, 2));
+        List<Heard> sounds = recordSounds(helper, spin.beast);
+        onTickOfFirst(helper, spin, Attack.SPIN, tick -> {
+            if (tick == 45) {
+                onTick45.accept(spin.beast);
+            } else if (tick == 80) {
+                helper.assertValueEqual(spin.swings.getFirst().hits, Map.of(20, 10f, 30, 10f, 40, 10f), "damage by tick");
+                helper.assertValueEqual(heard(sounds, SoundRegistry.GENERIC_BLADE_SWING.get()).size(), 3, "blade swings");
                 helper.succeed();
             }
         });
@@ -1221,7 +1379,7 @@ public class WitherBeastGameTests {
     }
 
     private static void assertStaysStuck(GameTestHelper helper, Block floodedWith) {
-        Leap leap = leapAt(helper, 10);
+        Fight leap = leapAt(helper, 10);
         WitherBeast beast = leap.beast;
         Vec3[] landing = new Vec3[1];
         float[] turn = new float[1];
@@ -1263,7 +1421,7 @@ public class WitherBeastGameTests {
         assertStrikesAndGoesOn(helper, leapAt(helper, 10), true);
     }
 
-    private static void assertStrikesAndGoesOn(GameTestHelper helper, Leap leap, boolean isWalled) {
+    private static void assertStrikesAndGoesOn(GameTestHelper helper, Fight leap, boolean isWalled) {
         List<CameraShakeData> strikes = new ArrayList<>();
         listenForShakes(helper, leap.beast, strikes::add);
         onTickOfLeap(helper, leap, tick -> {

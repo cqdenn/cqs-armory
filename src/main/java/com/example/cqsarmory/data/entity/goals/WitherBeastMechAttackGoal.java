@@ -32,6 +32,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<WitherBeast> {
     public enum Shape {
@@ -39,7 +41,8 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         CHOP,
         SWEEP,
         AROUND,
-        AROUND_AXE
+        AROUND_AXE,
+        FULL_TURN
     }
 
     public enum Attack {
@@ -50,7 +53,8 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         CLAW("attack_claw", 26, 0.6f, Map.of(13, Shape.SINGLE)),
         STOMP("attack_stomp", 40, 1, Map.of(22, Shape.AROUND)),
         KICK("attack_kick", 34, 1, Map.of(17, Shape.SINGLE)),
-        LEAPING_STRIKE("attack_leap", 100, 1, Map.of(AXE_LANDS_TICK, Shape.AROUND_AXE));
+        LEAPING_STRIKE("attack_leap", 100, 1, Map.of(AXE_LANDS_TICK, Shape.AROUND_AXE)),
+        SPIN("attack_spin", 182, 0.5f, IntStream.rangeClosed(1, 10).boxed().collect(Collectors.toMap(turn -> SPIN_START_TICK + turn * TICKS_PER_TURN, turn -> Shape.FULL_TURN)));
 
         public final AttackAnimationData animation;
         public final float damageShare;
@@ -72,6 +76,8 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
             List.of(Attack.STOMP, Attack.CLAW, Attack.BACKHAND, Attack.OVERHEAD)
     );
 
+    public static final List<Attack> SPIN_COMBO = List.of(Attack.SPIN);
+
     private static final Set<Attack> BY_HAND_OR_FOOT = Set.of(Attack.CLAW, Attack.STOMP, Attack.KICK);
     private static final Set<Attack> WITHOUT_WALKING = Set.of(Attack.STOMP, Attack.KICK, Attack.LEAPING_STRIKE);
     private static final double HAND_AND_FOOT_REACH = 4;
@@ -89,6 +95,12 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
     private static final double LEAP_RISE = 3;
     private static final double LEAP_MAX_CLIMB = 3;
     private static final int GROUND_SEARCH_HEIGHT = 4;
+
+    private static final int SPIN_COOLDOWN_TICKS = 600;
+    private static final int SPIN_START_TICK = 10;
+    private static final int TICKS_PER_TURN = 10;
+    private static final int DIZZY_TICK = 110;
+    private static final int DIZZY_END_TICK = 170;
 
     // as many as the mace's
     private static final int SMASH_PARTICLES = 750;
@@ -110,6 +122,7 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
     private List<Attack> lastCombo = List.of();
     private Attack attack;
     private int nextLeapTick;
+    private int nextSpinTick = SPIN_COOLDOWN_TICKS;
     private Vec3 leapStart;
     private Vec3 leapEnd;
     private boolean seesTarget;
@@ -188,8 +201,7 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
     }
 
     private void countStuckTicks() {
-        boolean standsStill = isMeleeing() && WITHOUT_WALKING.contains(attack);
-        if (standsStill || canReach(meleeRange()) || mob.position().distanceTo(stuckPosition) >= STUCK_DISTANCE) {
+        if (isMeleeing() && !isWalkingAttack() || canReach(meleeRange()) || mob.position().distanceTo(stuckPosition) >= STUCK_DISTANCE) {
             resetStuckTicks();
         } else {
             stuckTicks++;
@@ -219,7 +231,9 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         List<List<Attack>> combos = COMBOS.stream()
                 .filter(attacks -> attacks != lastCombo && canStart(attacks.getFirst()))
                 .toList();
-        if (!combos.isEmpty()) {
+        if (canStart(Attack.SPIN)) {
+            combo.addAll(SPIN_COMBO);
+        } else if (!combos.isEmpty()) {
             lastCombo = combos.get(mob.getRandom().nextInt(combos.size()));
             combo.addAll(lastCombo);
         } else if (canStart(Attack.LEAPING_STRIKE)) {
@@ -234,7 +248,8 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
     private boolean canStart(Attack attack) {
         return target.isAlive() && (isStuck() || canReach(reach(attack)))
                 && mob.readyAbilities().isEmpty()
-                && (attack != Attack.LEAPING_STRIKE || canLeap());
+                && (attack != Attack.LEAPING_STRIKE || canLeap())
+                && (attack != Attack.SPIN || mob.tickCount >= nextSpinTick);
     }
 
     private boolean canReach(double reach) {
@@ -259,6 +274,8 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         if (attack == Attack.LEAPING_STRIKE) {
             nextLeapTick = mob.tickCount + LEAP_COOLDOWN_TICKS;
             mob.setPose(Pose.LONG_JUMPING);
+        } else if (attack == Attack.SPIN) {
+            nextSpinTick = mob.tickCount + SPIN_COOLDOWN_TICKS;
         }
         nextAttack = attack.animation;
         doMeleeAction();
@@ -272,9 +289,13 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         }
         if (attack == Attack.LEAPING_STRIKE) {
             tickLeap(tick);
-        } else if (!WITHOUT_WALKING.contains(attack) && !isBesideTarget()) {
+        } else if (isWalkingAttack() && !isBesideTarget()) {
             Vec3 ahead = mob.position().add(facing());
             mob.getMoveControl().setWantedPosition(ahead.x, ahead.y, ahead.z, speedModifier);
+        }
+        if (attack == Attack.SPIN && tick == DIZZY_TICK) {
+            // the move control would walk on to the last place it was given
+            mob.getMoveControl().setWantedPosition(mob.getX(), mob.getY(), mob.getZ(), speedModifier);
         }
         if (attack.hits.containsKey(tick)) {
             playSwingSound();
@@ -284,6 +305,13 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
             }
             hit(attack.hits.get(tick));
         }
+    }
+
+    private boolean isWalkingAttack() {
+        if (attack == Attack.SPIN) {
+            return attackTick() >= SPIN_START_TICK && attackTick() < DIZZY_TICK;
+        }
+        return !WITHOUT_WALKING.contains(attack);
     }
 
     private int attackTick() {
@@ -297,6 +325,9 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
     private boolean isTurning(int tick) {
         if (attack == Attack.LEAPING_STRIKE) {
             return tick <= LEAP_TICK || tick >= AXE_FREE_TICK;
+        }
+        if (attack == Attack.SPIN) {
+            return tick < DIZZY_TICK || tick >= DIZZY_END_TICK;
         }
         return attack.hits.keySet().stream().noneMatch(hit -> tick >= hit - LOCKED_TICKS_BEFORE_HIT && tick <= hit);
     }
@@ -412,7 +443,7 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         }
         List<LivingEntity> covered = switch (shape) {
             case SINGLE, CHOP -> mob.distanceTo(target) <= reach(attack) ? List.of(target) : List.of();
-            case SWEEP, AROUND -> hurtableWithin(mob.position(), reach(attack));
+            case SWEEP, AROUND, FULL_TURN -> hurtableWithin(mob.position(), reach(attack));
             case AROUND_AXE -> hurtableWithin(axeHead(), AXE_LANDING_RADIUS);
         };
         for (LivingEntity victim : covered) {
@@ -445,7 +476,7 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         return switch (shape) {
             case SINGLE, CHOP -> cosine >= SINGLE_ARC_COSINE;
             case SWEEP -> cosine >= SWEEP_ARC_COSINE;
-            case AROUND, AROUND_AXE -> true;
+            case AROUND, AROUND_AXE, FULL_TURN -> true;
         };
     }
 
