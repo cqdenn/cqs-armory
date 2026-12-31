@@ -115,7 +115,7 @@ public abstract class ExtendedArmorItem extends ArmorItem implements GeoItem {
             case "tracker", "ranger" -> {
                 return ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "textures/models/armor/archer_power_2_layer_" + layerNum + ".png");
             }
-            case "marksman", "skirmisher" -> {
+            case "skirmisher" -> {
                 return ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "textures/models/armor/archer_power_3_layer_" + layerNum + ".png");
             }
             case "warrior", "rampart", "seer", "apprentice" -> {
