@@ -152,6 +152,9 @@ public final class UndergroundNoCarveStructure extends Structure {
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             int y = pickCandidateY(context.random(), context);
             BlockPos candidate = new BlockPos(chunkPos.getMinBlockX(), y, chunkPos.getMinBlockZ());
+            if (!DwarvenVillageStructure.isInValidBiome(context, candidate)) {
+                continue;
+            }
 
             DensityFunction finalDensity = context.randomState().router().finalDensity();
             java.util.function.BiPredicate<StructurePoolElement, BoundingBox> terrainCheck =
