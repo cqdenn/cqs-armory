@@ -7,10 +7,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.redspace.ironsspellbooks.render.GeoLivingEntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import software.bernie.geckolib.util.Color;
 
 public class WitherBeastRibRenderer extends GeoLivingEntityRenderer<WitherBeastRib> {
-    static final Color SOUL_TINT = Color.ofOpaque(0x7FC8FF);
     // the model leans to its side
     private static final float LEAN_YAW = -90;
 
@@ -18,11 +16,6 @@ public class WitherBeastRibRenderer extends GeoLivingEntityRenderer<WitherBeastR
         super(context, new WitherBeastRibModel());
         this.withScale(2.1f);
         this.addRenderLayer(new WitherBeastRibGlowLayer<>(this, "rib", WitherBeastRib::isSoul));
-    }
-
-    @Override
-    public Color getRenderColor(WitherBeastRib rib, float partialTick, int packedLight) {
-        return rib.isSoul() ? SOUL_TINT : super.getRenderColor(rib, partialTick, packedLight);
     }
 
     @Override
