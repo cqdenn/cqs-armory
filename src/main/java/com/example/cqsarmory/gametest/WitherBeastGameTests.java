@@ -442,7 +442,6 @@ public class WitherBeastGameTests {
             Attack.BACKHAND, Map.of(16, 40f),
             Attack.THREE_HIT_COMBO, Map.of(20, 40f, 40, 40f, 60, 40f),
             Attack.CLAW, Map.of(13, 24f),
-            Attack.STOMP, Map.of(22, 40f),
             Attack.KICK, Map.of(17, 40f),
             Attack.LEAPING_STRIKE, Map.of(28, 40f),
             Attack.SPIN, Map.of(20, 20f, 30, 20f, 40, 20f, 50, 20f, 60, 20f, 70, 20f, 80, 20f, 90, 20f, 100, 20f, 110, 20f)
@@ -536,7 +535,7 @@ public class WitherBeastGameTests {
     public static void attacksTakeTheirTime(GameTestHelper helper) {
         Map<Attack, Integer> lengths = Arrays.stream(Attack.values()).collect(Collectors.toMap(attack -> attack, attack -> attack.animation.lengthInTicks));
         helper.assertValueEqual(lengths, Map.of(Attack.OVERHEAD, 46, Attack.SWIPE, 32, Attack.BACKHAND, 32, Attack.THREE_HIT_COMBO, 76,
-                Attack.CLAW, 26, Attack.STOMP, 40, Attack.KICK, 34, Attack.LEAPING_STRIKE, 100, Attack.SPIN, 182), "lengths");
+                Attack.CLAW, 26, Attack.KICK, 34, Attack.LEAPING_STRIKE, 100, Attack.SPIN, 182), "lengths");
         helper.succeed();
     }
 
@@ -579,11 +578,10 @@ public class WitherBeastGameTests {
         IronGolem target = spawnTarget(helper, EntityType.IRON_GOLEM, 13, 2, 10);
         Pig inFront = spawnTarget(helper, EntityType.PIG, 13, 2, 12);
         Pig behind = spawnTarget(helper, EntityType.PIG, 7, 2, 10);
-        Pig pastStomp = spawnTarget(helper, EntityType.PIG, 10, 2, 15);
         Pig ally = spawnTarget(helper, EntityType.PIG, 12, 2, 8);
         WitherBeast beast = spawnFighter(helper, 10, target);
         Vec3 spot = beast.position();
-        for (Mob mob : List.of(target, inFront, behind, pastStomp, ally)) {
+        for (Mob mob : List.of(target, inFront, behind, ally)) {
             mob.setNoAi(true);
         }
         Scoreboard scoreboard = helper.getLevel().getScoreboard();
@@ -596,8 +594,7 @@ public class WitherBeastGameTests {
         Map<Attack, Set<LivingEntity>> expected = Map.of(
                 Attack.OVERHEAD, Set.of(target),
                 Attack.SWIPE, Set.of(target, inFront),
-                Attack.BACKHAND, Set.of(target, inFront),
-                Attack.STOMP, Set.of(target, inFront, behind)
+                Attack.BACKHAND, Set.of(target, inFront)
         );
         Set<Attack> seen = new HashSet<>();
         helper.onEachTick(() -> {
@@ -606,10 +603,6 @@ public class WitherBeastGameTests {
                 return;
             }
             Swing swing = swings.getLast();
-            if (swing.attack == Attack.STOMP && beast.tickCount == swing.start + 22) {
-                double lift = behind.getDeltaMovement().y;
-                helper.assertTrue(lift > 0, "stomp lifts at " + lift);
-            }
             if (expected.containsKey(swing.attack) && beast.tickCount == swing.end()) {
                 helper.assertValueEqual(swing.victims, expected.get(swing.attack), "victims of " + swing.attack);
                 seen.add(swing.attack);
@@ -634,7 +627,7 @@ public class WitherBeastGameTests {
         });
         helper.succeedWhen(() -> {
             for (Attack attack : IN_REACH) {
-                boolean byHandOrFoot = Set.of(Attack.CLAW, Attack.STOMP, Attack.KICK).contains(attack);
+                boolean byHandOrFoot = Set.of(Attack.CLAW, Attack.KICK).contains(attack);
                 helper.assertValueEqual(sounds.getOrDefault(attack, Set.of()), Set.of(byHandOrFoot ? "bone" : "blade"), "sounds of " + attack);
             }
         });
@@ -877,7 +870,7 @@ public class WitherBeastGameTests {
         Map<Swing, Map<Integer, Float>> shakes = new HashMap<>();
         listenForShakes(helper, beast, shake -> shakes.computeIfAbsent(swings.getLast(), key -> new HashMap<>())
                 .put(beast.tickCount - swings.getLast().start, (Float) read(shake, "magnitude")));
-        Map<Attack, Map<Integer, Float>> expected = Map.of(Attack.OVERHEAD, Map.of(26, 3f), Attack.STOMP, Map.of(22, 3f), Attack.THREE_HIT_COMBO, Map.of(60, 3f));
+        Map<Attack, Map<Integer, Float>> expected = Map.of(Attack.OVERHEAD, Map.of(26, 3f), Attack.THREE_HIT_COMBO, Map.of(60, 3f));
         helper.succeedWhen(() -> {
             Set<Attack> seen = new HashSet<>();
             for (Swing swing : swings) {
@@ -898,7 +891,7 @@ public class WitherBeastGameTests {
         helper.runAfterDelay(400, () -> {
             helper.assertTrue(hasHit(swings), "his axe does not reach 5 blocks");
             Set<Attack> attacks = swings.stream().map(Swing::attack).collect(Collectors.toSet());
-            attacks.retainAll(Set.of(Attack.CLAW, Attack.KICK, Attack.STOMP));
+            attacks.retainAll(Set.of(Attack.CLAW, Attack.KICK));
             helper.assertValueEqual(attacks, Set.of(), "attacks at 5 blocks by hand or foot");
             helper.succeed();
         });

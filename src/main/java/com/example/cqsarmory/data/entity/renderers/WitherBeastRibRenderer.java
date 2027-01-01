@@ -16,7 +16,7 @@ public class WitherBeastRibRenderer extends GeoLivingEntityRenderer<WitherBeastR
 
     public WitherBeastRibRenderer(EntityRendererProvider.Context context) {
         super(context, new WitherBeastRibModel());
-        this.withScale(2.5f);
+        this.withScale(2.1f);
         this.addRenderLayer(new WitherBeastRibGlowLayer<>(this, "rib", WitherBeastRib::isSoul));
     }
 

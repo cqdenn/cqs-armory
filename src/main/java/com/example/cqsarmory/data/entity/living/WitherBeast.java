@@ -566,7 +566,7 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
         private double lastTick;
 
         MechController(WitherBeast beast) {
-            super(beast, "mech", 5, beast::mechPredicate);
+            super(beast, "mech", 0, beast::mechPredicate);
             this.setAnimationSpeedHandler(WitherBeast::mechAnimationSpeed);
         }
 
@@ -583,9 +583,7 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
     }
 
     private double mechAnimationSpeed() {
-        // GeckoLib drops an animation whose time stands still while it blends in
-        boolean isBlending = this.mechController.getAnimationState() == AnimationController.State.TRANSITIONING;
-        if (isBlending || this.mechController.getCurrentRawAnimation() != WALK) {
+        if (this.mechController.getCurrentRawAnimation() != WALK) {
             return 1;
         }
         return Mth.length(this.getX() - this.xo, this.getZ() - this.zo) / WALK_BLOCKS_PER_TICK;
@@ -622,6 +620,18 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
         controllers.add(this.mechController);
         controllers.add(this.meleeController);
         super.registerControllers(controllers);
+    }
+
+    @Nullable
+    public RawAnimation playingClip() {
+        boolean isMeleeing = this.meleeController.getAnimationState() != AnimationController.State.STOPPED;
+        return (isMeleeing ? this.meleeController : this.mechController).getCurrentRawAnimation();
+    }
+
+    // GeckoLib would turn a joint that has come round back the whole way
+    @Override
+    public double getBoneResetTime() {
+        return this.getStage() == Stage.CASTER ? super.getBoneResetTime() : 0;
     }
 
     @Override
