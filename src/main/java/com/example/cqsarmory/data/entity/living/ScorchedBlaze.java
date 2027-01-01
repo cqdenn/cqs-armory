@@ -52,7 +52,7 @@ import java.util.stream.IntStream;
 
 public class ScorchedBlaze extends Blaze implements GeoEntity {
     public static final int ROD_COUNT = 4;
-    public static final float ROD_MAX_HEALTH = 400f;
+    public static final float ROD_MAX_HEALTH = 250f;
     public static final double RING_RADIUS = 8.0;
     public static final int ROD_FLIGHT_TICKS = 30;
     public static final int NORMAL_STRETCH_TICKS = 150;

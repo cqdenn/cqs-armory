@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ScorchedBlazeDash extends ScorchedBlazeMove {
+    private static final float TOUCH_DAMAGE = 16f;
     private static final int MIN_DASHES = 4;
     private static final int MAX_DASHES = 6;
     private static final int MIN_DASH_TICKS = 4;
@@ -35,7 +36,7 @@ public class ScorchedBlazeDash extends ScorchedBlazeMove {
     @Override
     public boolean tick(LivingEntity target) {
         if (this.dashing) {
-            this.hurtTouched();
+            this.hurtTouched(TOUCH_DAMAGE);
             if (this.ticks % TICKS_BETWEEN_TRAIL_PIECES == 1) {
                 ScorchedBlazeFireTrail piece = new ScorchedBlazeFireTrail(this.blaze.level(), this.blaze);
                 this.leaveFire(piece, TRAIL_RADIUS, TRAIL_DURATION);

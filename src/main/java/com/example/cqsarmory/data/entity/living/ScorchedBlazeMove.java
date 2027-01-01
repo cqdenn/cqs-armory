@@ -16,7 +16,6 @@ import java.util.Set;
  */
 public abstract class ScorchedBlazeMove implements ScorchedBlazeAttack {
     protected static final Vec3 FALL = new Vec3(0, -1, 0);
-    private static final float TOUCH_DAMAGE = 16f;
     private static final float FIRE_DAMAGE = 2f;
     private static final int MAX_HEIGHT_ABOVE_FIRE = 6;
 
@@ -33,11 +32,11 @@ public abstract class ScorchedBlazeMove implements ScorchedBlazeAttack {
         this.blaze.resetFallDistance();
     }
 
-    protected void hurtTouched() {
+    protected void hurtTouched(float damage) {
         for (LivingEntity victim : this.blaze.level().getEntitiesOfClass(LivingEntity.class, this.blaze.getBoundingBox(),
                 entity -> entity != this.blaze && Allyship.canHurt(this.blaze, entity))) {
             if (this.touched.add(victim)) {
-                victim.hurt(this.blaze.damageSources().mobAttack(this.blaze), TOUCH_DAMAGE);
+                victim.hurt(this.blaze.damageSources().mobAttack(this.blaze), damage);
             }
         }
     }

@@ -7,7 +7,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 public class FirePoolsSpecial extends ScorchedBlazeSpecial {
-    private static final int LOB_INTERVAL = 40;
+    private static final int LOB_INTERVAL = 50;
     private static final double SCATTER = 4.0;
     private static final int FLIGHT_TICKS = 20;
     private static final double GRAVITY = 0.05;

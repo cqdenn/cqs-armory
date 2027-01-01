@@ -6,7 +6,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 public class BulletHellSpecial extends ScorchedBlazeSpecial {
-    private static final int VOLLEY_INTERVAL = 4;
+    private static final int VOLLEY_INTERVAL = 5;
     private static final float SPEED = 0.6f;
     private static final float DAMAGE = 4f;
 

@@ -9,6 +9,7 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 
 public class ScorchedBlazeBounce extends ScorchedBlazeMove {
+    private static final float TOUCH_DAMAGE = 40f;
     private static final int JUMPS = 3;
     private static final int TICKS_BEFORE_JUMP = 10;
     private static final double MAX_DISTANCE = 24;
@@ -34,7 +35,7 @@ public class ScorchedBlazeBounce extends ScorchedBlazeMove {
     @Override
     public boolean tick(LivingEntity target) {
         if (this.jumpVelocity != null) {
-            this.hurtTouched();
+            this.hurtTouched(TOUCH_DAMAGE);
             if (this.jumpVelocity.y < 0 && this.blaze.onGround()) {
                 this.land();
             } else {

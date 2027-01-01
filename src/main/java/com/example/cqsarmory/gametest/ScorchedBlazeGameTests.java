@@ -1081,7 +1081,10 @@ public class ScorchedBlazeGameTests {
 
     @GameTest(template = "boss_arena", timeoutTicks = 200)
     public static void bounceJumpsThreeTimes(GameTestHelper helper) {
-        ScorchedBlaze blaze = spawnBlazeFacing(helper, helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 10, 2, 10), 5);
+        IronGolem golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 10, 2, 10);
+        golem.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
+        golem.setHealth(500);
+        ScorchedBlaze blaze = spawnBlazeFacing(helper, golem, 5);
         double floorTop = helper.absolutePos(new BlockPos(0, 2, 0)).getY();
         ScorchedBlazeBounce bounce = new ScorchedBlazeBounce(blaze);
         List<FireField> pools = recordFireFields(helper, blaze, bounce, 95);
@@ -1175,7 +1178,7 @@ public class ScorchedBlazeGameTests {
         List<Float> hits = recordTouchDamage(helper, blaze, golem, 72);
         helper.runAfterDelay(MOVE_START, () -> blaze.startAttack(bounce));
         helper.runAfterDelay(72, () -> {
-            helper.assertValueEqual(hits, List.of(16f, 16f, 16f), "touch damage in three jumps");
+            helper.assertValueEqual(hits, List.of(40f, 40f, 40f), "touch damage in three jumps");
             helper.succeed();
         });
     }
