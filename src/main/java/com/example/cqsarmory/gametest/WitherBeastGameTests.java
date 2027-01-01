@@ -2626,6 +2626,143 @@ public class WitherBeastGameTests {
         return golem;
     }
 
+    private static WitherBeastCasterGoal casterGoal(WitherBeast beast) {
+        return (WitherBeastCasterGoal) beast.goalSelector.getAvailableGoals().stream()
+                .filter(goal -> goal.getGoal() instanceof WitherBeastCasterGoal)
+                .findFirst().orElseThrow().getGoal();
+    }
+
+    private static List<Integer> recordWindups(GameTestHelper helper, WitherBeast beast) {
+        List<Integer> windups = new ArrayList<>();
+        boolean[] windingUp = new boolean[1];
+        helper.onEachTick(() -> {
+            boolean winds = casterGoal(beast).isWindingUp();
+            if (winds && !windingUp[0]) {
+                windups.add(beast.tickCount);
+            }
+            windingUp[0] = winds;
+        });
+        return windups;
+    }
+
+    @GameTest(batch = "wither_beast_caster", template = "boss_arena", timeoutTicks = 400)
+    public static void windsUpBeforeEachSpell(GameTestHelper helper) {
+        IronGolem golem = spawnStillGolem(helper, 10);
+        WitherBeast beast = spawnCaster(helper, new Vec3(3.5, 2, 10.5), golem);
+        List<SpellCast> casts = recordSpells(helper, beast, golem);
+        List<Integer> windups = recordWindups(helper, beast);
+        helper.runAfterDelay(300, () -> {
+            helper.assertTrue(casts.size() >= 5, "only " + casts.size() + " spells in 300 ticks");
+            for (int i = 0; i < casts.size(); i++) {
+                helper.assertValueEqual(casts.get(i).tick - windups.get(i), 12, "ticks from windup to " + casts.get(i).spell);
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(batch = "wither_beast_caster", template = "boss_arena", timeoutTicks = 200)
+    public static void stunInTheWindupCastsNothing(GameTestHelper helper) {
+        IronGolem golem = spawnStillGolem(helper, 10);
+        WitherBeast beast = spawnCaster(helper, new Vec3(3.5, 2, 10.5), golem);
+        List<SpellCast> casts = recordSpells(helper, beast, golem);
+        List<Integer> windups = recordWindups(helper, beast);
+        int[] stunned = new int[1];
+        helper.onEachTick(() -> {
+            if (stunned[0] == 0) {
+                if (!windups.isEmpty() && beast.tickCount == windups.getFirst() + 6) {
+                    beast.addEffect(new MobEffectInstance(MobEffectRegistry.STUNNED, 30));
+                    stunned[0] = beast.tickCount;
+                }
+            } else if (!casts.isEmpty()) {
+                helper.assertTrue(casts.getFirst().tick >= stunned[0] + 30 + 12, "a spell " + (casts.getFirst().tick - stunned[0]) + " ticks after the stun");
+                helper.assertValueEqual(casts.getFirst().tick - windups.getLast(), 12, "ticks from windup to spell");
+                helper.succeed();
+            }
+        });
+    }
+
+    @GameTest(batch = "wither_beast_caster", template = "boss_arena", timeoutTicks = 200)
+    public static void deadTargetEndsTheWindup(GameTestHelper helper) {
+        IronGolem first = spawnStillGolem(helper, 10);
+        WitherBeast beast = spawnCaster(helper, new Vec3(3.5, 2, 10.5), first);
+        List<SpellCast> casts = recordSpells(helper, beast, first);
+        List<Integer> windups = recordWindups(helper, beast);
+        int[] died = new int[1];
+        helper.onEachTick(() -> {
+            if (died[0] == 0) {
+                if (!windups.isEmpty() && beast.tickCount == windups.getFirst() + 6) {
+                    first.kill();
+                    died[0] = beast.tickCount;
+                }
+            } else if (beast.tickCount == died[0] + 20) {
+                helper.assertTrue(casts.isEmpty(), "a spell at a dead target");
+                beast.setTarget(spawnStillGolem(helper, 12));
+            } else if (!casts.isEmpty()) {
+                helper.assertValueEqual(casts.getFirst().tick - windups.getLast(), 12, "ticks from windup to spell");
+                helper.succeed();
+            }
+        });
+    }
+
+    @GameTest(batch = "wither_beast_caster", template = "boss_arena", timeoutTicks = 200)
+    public static void finishesAWindupAtATargetBehindAWall(GameTestHelper helper) {
+        IronGolem golem = spawnStillGolem(helper, 16);
+        WitherBeast beast = spawnCaster(helper, new Vec3(3.5, 2, 10.5), golem);
+        List<SpellCast> casts = recordSpells(helper, beast, golem);
+        List<Integer> windups = recordWindups(helper, beast);
+        boolean[] walled = new boolean[1];
+        helper.onEachTick(() -> {
+            if (!walled[0] && !windups.isEmpty() && beast.tickCount == windups.getFirst() + 6) {
+                walled[0] = true;
+                for (int x = 14; x <= 18; x++) {
+                    for (int z = 8; z <= 12; z++) {
+                        for (int y = 2; y <= 6; y++) {
+                            if (x == 14 || x == 18 || z == 8 || z == 12 || y == 6) {
+                                helper.setBlock(x, y, z, Blocks.OBSIDIAN);
+                            }
+                        }
+                    }
+                }
+                helper.runAfterDelay(30, () -> {
+                    helper.assertValueEqual(casts.size(), 1, "spells at a target behind a wall");
+                    helper.assertValueEqual(casts.getFirst().tick - windups.getFirst(), 12, "ticks from windup to spell");
+                    helper.succeed();
+                });
+            }
+        });
+    }
+
+    private static void assertWalkCycleRests(GameTestHelper helper, WitherBeast beast) {
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(beast.walkAnimation.speed() < 0.01, "walk cycle still at " + beast.walkAnimation.speed());
+            helper.succeed();
+        });
+    }
+
+    @GameTest(batch = "wither_beast_caster", template = "boss_arena")
+    public static void walkCycleComesToRestAfterAHit(GameTestHelper helper) {
+        WitherBeast beast = spawnCaster(helper, new Vec3(10.5, 3, 10.5), null);
+        helper.runAfterDelay(5, () -> {
+            beast.hurt(beast.damageSources().generic(), 5);
+            helper.assertTrue(beast.walkAnimation.speed() > 1, "a hit does not start the walk cycle");
+            assertWalkCycleRests(helper, beast);
+        });
+    }
+
+    @GameTest(batch = "wither_beast_caster", template = "boss_arena", timeoutTicks = 200)
+    public static void walkCycleRestsAfterTheCollapse(GameTestHelper helper) {
+        WitherBeast beast = helper.spawn(EntityRegistry.WITHER_BEAST.get(), new Vec3(10.5, 2, 10.5));
+        helper.runAfterDelay(5, () -> hit(beast, LETHAL));
+        boolean[] stood = new boolean[1];
+        helper.onEachTick(() -> {
+            if (!stood[0] && beast.getStage() == Stage.CASTER) {
+                stood[0] = true;
+                beast.walkAnimation.setSpeed(1.5f);
+                assertWalkCycleRests(helper, beast);
+            }
+        });
+    }
+
     @GameTest(batch = "wither_beast_caster", template = "boss_arena", timeoutTicks = 3000)
     public static void keepsCasting(GameTestHelper helper) {
         IronGolem golem = spawnStillGolem(helper, 10);
@@ -3009,8 +3146,8 @@ public class WitherBeastGameTests {
             seesMiddle.put(beast.tickCount,
                     WitherBeast.clipBlocks(helper.getLevel(), beast.getEyePosition(), sheep.getBoundingBox().getCenter()).getType() == HitResult.Type.MISS);
             for (SpellCast cast : casts) {
-                // he decides to cast 3 ticks before, from where the tick before that left him
-                helper.assertTrue(seesMiddle.getOrDefault(cast.tick - 4, true), "casts " + cast + " into the wall");
+                // he looks as the windup starts, from where the tick before left him
+                helper.assertTrue(seesMiddle.getOrDefault(cast.tick - 13, true), "winds up for " + cast + " at the wall");
             }
         });
         boolean[] hurt = new boolean[1];

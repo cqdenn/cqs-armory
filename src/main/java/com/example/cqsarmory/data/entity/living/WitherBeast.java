@@ -482,7 +482,11 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
     public void travel(Vec3 input) {
         if (this.getStage() != Stage.CASTER || this.isDeadOrDying()) {
             super.travel(input);
-        } else if (this.isControlledByLocalInstance()) {
+            return;
+        }
+        // he flies with still legs, but a hit sets them going
+        this.updateWalkAnimation(0);
+        if (this.isControlledByLocalInstance()) {
             this.move(MoverType.SELF, this.getDeltaMovement());
             this.setDeltaMovement(this.getDeltaMovement().scale(AIR_DRAG));
         }

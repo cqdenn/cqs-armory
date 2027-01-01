@@ -44,7 +44,7 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
     }
 
     private static final int SPELL_LEVEL = 1;
-    private static final int WINDUP_TICKS = 3;
+    private static final int WINDUP_TICKS = 12;
     private static final int CAST_INTERVAL_TICKS = 15;
     private static final int MIN_PAUSE_TICKS = 50;
     private static final int MAX_PAUSE_TICKS = 70;
@@ -73,8 +73,7 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
     private final Queue<Supplier<? extends AbstractSkill>> casts = new ArrayDeque<>();
     @Nullable
     private Pattern pattern;
-    @Nullable
-    private Supplier<? extends AbstractSkill> windingUp;
+    private boolean windingUp;
     private int strikeTick;
     private int nextCastTick;
     private double closestDistance;
@@ -118,16 +117,17 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
         super.stop();
         casts.clear();
         closestDistance = 0;
-        windingUp = null;
+        windingUp = false;
         mob.setDeltaMovement(Vec3.ZERO);
         mob.serverTriggerAnimation("");
     }
 
     @Override
     protected void handleAttackLogic(double distanceSquared) {
-        if (windingUp != null) {
+        if (windingUp) {
             if (mob.tickCount >= strikeTick) {
                 strike();
+                windingUp = false;
             }
             return;
         }
@@ -135,8 +135,12 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
             if (casts.isEmpty()) {
                 choosePattern();
             }
-            windUp(casts.peek());
+            windUp();
         }
+    }
+
+    public boolean isWindingUp() {
+        return windingUp;
     }
 
     private void choosePattern() {
@@ -151,10 +155,10 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
         }
     }
 
-    private void windUp(Supplier<? extends AbstractSkill> spell) {
-        windingUp = spell;
+    private void windUp() {
+        windingUp = true;
         strikeTick = mob.tickCount + WINDUP_TICKS;
-        mob.serverTriggerAnimation(spell == SpellRegistry.BLOOD_SLASH_SPELL ? "instant_slash" : "instant_projectile");
+        mob.serverTriggerAnimation("animation.wither_beast.cast");
     }
 
     private void strike() {
@@ -167,7 +171,6 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
             closestDistance = mob.distanceTo(target) - MAX_CLOSING_IN;
             nextCastTick = mob.tickCount + CAST_INTERVAL_TICKS;
         }
-        windingUp = null;
     }
 
     @Override
