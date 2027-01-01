@@ -44,7 +44,7 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
     }
 
     private static final int SPELL_LEVEL = 1;
-    private static final int WINDUP_TICKS = 3;
+    private static final int WINDUP_TICKS = 12;
     private static final int CAST_INTERVAL_TICKS = 15;
     private static final int MIN_PAUSE_TICKS = 50;
     private static final int MAX_PAUSE_TICKS = 70;
@@ -58,8 +58,7 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
     private static final double PAUSE_FLIGHT_DISTANCE = 8;
     private static final float DART_ARC = 75 * Mth.DEG_TO_RAD;
     private static final double DART_SPEED = 0.7;
-    private static final int MIN_HOVER_TICKS = 10;
-    private static final int MAX_HOVER_TICKS = 30;
+    private static final int HOVER_TICKS = 80;
     private static final double BOB_HEIGHT = 0.15;
     private static final float BOB_SPEED = 0.25f;
     private static final int SPOT_TRIES = 40;
@@ -73,8 +72,7 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
     private final Queue<Supplier<? extends AbstractSkill>> casts = new ArrayDeque<>();
     @Nullable
     private Pattern pattern;
-    @Nullable
-    private Supplier<? extends AbstractSkill> windingUp;
+    private boolean windingUp;
     private int strikeTick;
     private int nextCastTick;
     private double closestDistance;
@@ -98,12 +96,6 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
     }
 
     @Override
-    public void start() {
-        super.start();
-        nextDartTick = mob.tickCount;
-    }
-
-    @Override
     public void tick() {
         // the goal selector asks canContinueToUse only every second tick
         if (canContinueToUse()) {
@@ -118,16 +110,17 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
         super.stop();
         casts.clear();
         closestDistance = 0;
-        windingUp = null;
+        windingUp = false;
         mob.setDeltaMovement(Vec3.ZERO);
         mob.serverTriggerAnimation("");
     }
 
     @Override
     protected void handleAttackLogic(double distanceSquared) {
-        if (windingUp != null) {
+        if (windingUp) {
             if (mob.tickCount >= strikeTick) {
                 strike();
+                windingUp = false;
             }
             return;
         }
@@ -135,8 +128,12 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
             if (casts.isEmpty()) {
                 choosePattern();
             }
-            windUp(casts.peek());
+            windUp();
         }
+    }
+
+    public boolean isWindingUp() {
+        return windingUp;
     }
 
     private void choosePattern() {
@@ -151,10 +148,10 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
         }
     }
 
-    private void windUp(Supplier<? extends AbstractSkill> spell) {
-        windingUp = spell;
+    private void windUp() {
+        windingUp = true;
         strikeTick = mob.tickCount + WINDUP_TICKS;
-        mob.serverTriggerAnimation(spell == SpellRegistry.BLOOD_SLASH_SPELL ? "instant_slash" : "instant_projectile");
+        mob.serverTriggerAnimation("animation.wither_beast.cast");
     }
 
     private void strike() {
@@ -162,12 +159,10 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
         if (casts.isEmpty()) {
             closestDistance = 0;
             nextCastTick = mob.tickCount + mob.getRandom().nextIntBetweenInclusive(MIN_PAUSE_TICKS, MAX_PAUSE_TICKS);
-            nextDartTick = mob.tickCount;
         } else {
             closestDistance = mob.distanceTo(target) - MAX_CLOSING_IN;
             nextCastTick = mob.tickCount + CAST_INTERVAL_TICKS;
         }
-        windingUp = null;
     }
 
     @Override
@@ -183,7 +178,7 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
             if (spot.distanceTo(mob.position()) > DART_SPEED) {
                 mob.playSound(SoundEvents.BREEZE_DEFLECT, 1, casts.isEmpty() ? 0.5f : 1.5f);
             }
-            nextDartTick = mob.tickCount + Mth.ceil(spot.distanceTo(mob.position()) / DART_SPEED) + randomHoverTicks();
+            nextDartTick = mob.tickCount + Mth.ceil(spot.distanceTo(mob.position()) / DART_SPEED) + HOVER_TICKS;
         }
         Vec3 bob = new Vec3(0, BOB_HEIGHT * Mth.sin(mob.tickCount * BOB_SPEED), 0);
         Vec3 flight = spot.add(bob).subtract(mob.position());
@@ -197,10 +192,6 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
             flight = Vec3.ZERO;
         }
         mob.setDeltaMovement(flight);
-    }
-
-    private int randomHoverTicks() {
-        return mob.getRandom().nextIntBetweenInclusive(MIN_HOVER_TICKS, MAX_HOVER_TICKS);
     }
 
     // at random around the target, else the farthest from it that he can fly to and see it from

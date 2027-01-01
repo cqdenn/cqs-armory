@@ -133,7 +133,7 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
                 .add(Attributes.ARMOR, 20)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.9)
                 .add(Attributes.FOLLOW_RANGE, 48)
-                .add(Attributes.MOVEMENT_SPEED, 0.272)
+                .add(Attributes.MOVEMENT_SPEED, 0.31)
                 .add(Attributes.STEP_HEIGHT, 1)
                 .add(Attributes.ENTITY_INTERACTION_RANGE, 6)
                 .add(AttributeRegistry.BLOOD_SPELL_POWER, 1.5);
@@ -482,7 +482,11 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
     public void travel(Vec3 input) {
         if (this.getStage() != Stage.CASTER || this.isDeadOrDying()) {
             super.travel(input);
-        } else if (this.isControlledByLocalInstance()) {
+            return;
+        }
+        // he flies with still legs, but a hit sets them going
+        this.updateWalkAnimation(0);
+        if (this.isControlledByLocalInstance()) {
             this.move(MoverType.SELF, this.getDeltaMovement());
             this.setDeltaMovement(this.getDeltaMovement().scale(AIR_DRAG));
         }
@@ -566,7 +570,7 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
         private double lastTick;
 
         MechController(WitherBeast beast) {
-            super(beast, "mech", 5, beast::mechPredicate);
+            super(beast, "mech", 0, beast::mechPredicate);
             this.setAnimationSpeedHandler(WitherBeast::mechAnimationSpeed);
         }
 
@@ -583,9 +587,7 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
     }
 
     private double mechAnimationSpeed() {
-        // GeckoLib drops an animation whose time stands still while it blends in
-        boolean isBlending = this.mechController.getAnimationState() == AnimationController.State.TRANSITIONING;
-        if (isBlending || this.mechController.getCurrentRawAnimation() != WALK) {
+        if (this.mechController.getCurrentRawAnimation() != WALK) {
             return 1;
         }
         return Mth.length(this.getX() - this.xo, this.getZ() - this.zo) / WALK_BLOCKS_PER_TICK;
@@ -622,6 +624,18 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
         controllers.add(this.mechController);
         controllers.add(this.meleeController);
         super.registerControllers(controllers);
+    }
+
+    @Nullable
+    public RawAnimation playingClip() {
+        boolean isMeleeing = this.meleeController.getAnimationState() != AnimationController.State.STOPPED;
+        return (isMeleeing ? this.meleeController : this.mechController).getCurrentRawAnimation();
+    }
+
+    // GeckoLib would turn a joint that has come round back the whole way
+    @Override
+    public double getBoneResetTime() {
+        return this.getStage() == Stage.CASTER ? super.getBoneResetTime() : 0;
     }
 
     @Override

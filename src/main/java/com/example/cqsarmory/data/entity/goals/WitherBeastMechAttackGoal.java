@@ -40,7 +40,6 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         SINGLE,
         CHOP,
         SWEEP,
-        AROUND,
         AROUND_AXE,
         FULL_TURN
     }
@@ -51,7 +50,6 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         BACKHAND("attack_backhand", 32, 1, Map.of(16, Shape.SWEEP)),
         THREE_HIT_COMBO("attack_combo", 76, 1, Map.of(20, Shape.SWEEP, 40, Shape.SWEEP, 60, Shape.CHOP)),
         CLAW("attack_claw", 26, 0.6f, Map.of(13, Shape.SINGLE)),
-        STOMP("attack_stomp", 40, 1, Map.of(22, Shape.AROUND)),
         KICK("attack_kick", 34, 1, Map.of(17, Shape.SINGLE)),
         LEAPING_STRIKE("attack_leap", 100, 1, Map.of(AXE_LANDS_TICK, Shape.AROUND_AXE)),
         SPIN("attack_spin", 182, 0.5f, IntStream.rangeClosed(1, 10).boxed().collect(Collectors.toMap(turn -> SPIN_START_TICK + turn * TICKS_PER_TURN, turn -> Shape.FULL_TURN)));
@@ -70,19 +68,19 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
     public static final List<List<Attack>> COMBOS = List.of(
             List.of(Attack.SWIPE, Attack.BACKHAND, Attack.OVERHEAD),
             List.of(Attack.CLAW, Attack.CLAW, Attack.SWIPE),
-            List.of(Attack.THREE_HIT_COMBO, Attack.STOMP),
+            List.of(Attack.THREE_HIT_COMBO),
             List.of(Attack.BACKHAND, Attack.CLAW, Attack.KICK),
             List.of(Attack.KICK, Attack.LEAPING_STRIKE),
-            List.of(Attack.STOMP, Attack.CLAW, Attack.BACKHAND, Attack.OVERHEAD)
+            List.of(Attack.CLAW, Attack.BACKHAND, Attack.OVERHEAD)
     );
 
-    private static final Set<Attack> BY_HAND_OR_FOOT = Set.of(Attack.CLAW, Attack.STOMP, Attack.KICK);
-    private static final Set<Attack> WITHOUT_WALKING = Set.of(Attack.STOMP, Attack.KICK, Attack.LEAPING_STRIKE);
+    private static final Set<Attack> BY_HAND_OR_FOOT = Set.of(Attack.CLAW, Attack.KICK);
+    private static final Set<Attack> WITHOUT_WALKING = Set.of(Attack.KICK, Attack.LEAPING_STRIKE);
     private static final double HAND_AND_FOOT_REACH = 4;
 
     private static final double LEAP_REACH = 16;
     private static final double LEAP_AXE_REACH = 20;
-    private static final int LEAP_COOLDOWN_TICKS = 600;
+    private static final int LEAP_COOLDOWN_TICKS = 400;
     private static final int LEAP_TICK = 14;
     private static final int AXE_LANDS_TICK = 28;
     private static final int AXE_FREE_TICK = 88;
@@ -95,7 +93,7 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
     private static final int GROUND_SEARCH_HEIGHT = 4;
 
     private static final int SPIN_COOLDOWN_TICKS = 600;
-    private static final double SPIN_SPEED_MODIFIER = 1.25;
+    private static final double SPIN_SPEED_MODIFIER = 1.1;
     private static final int SPIN_START_TICK = 10;
     private static final int TICKS_PER_TURN = 10;
     private static final int DIZZY_TICK = 110;
@@ -108,7 +106,6 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
     private static final float SHAKE_MAGNITUDE = 3;
     private static final float LEAP_SHAKE_MAGNITUDE = 5;
     private static final double KICK_KNOCKBACK = 1.8;
-    private static final double STOMP_LIFT = 0.4;
     private static final int LOCKED_TICKS_BEFORE_HIT = 6;
     private static final float DEGREES_PER_TICK = 90;
     private static final double SINGLE_ARC_COSINE = Math.cos(Math.toRadians(20));
@@ -431,10 +428,6 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
                 shakeCameras(axeHead(), SHAKE_MAGNITUDE);
                 sendDust(axeHead());
             }
-            case AROUND -> {
-                shakeCameras(mob.position(), SHAKE_MAGNITUDE);
-                sendDust(mob.position());
-            }
             case AROUND_AXE -> {
                 shakeCameras(axeHead(), LEAP_SHAKE_MAGNITUDE);
                 mob.level().levelEvent(LevelEvent.PARTICLES_SMASH_ATTACK, blockUnder(axeHead()), SMASH_PARTICLES);
@@ -442,7 +435,7 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         }
         List<LivingEntity> covered = switch (shape) {
             case SINGLE, CHOP -> mob.distanceTo(target) <= reach(attack) ? List.of(target) : List.of();
-            case SWEEP, AROUND, FULL_TURN -> hurtableWithin(mob.position(), reach(attack));
+            case SWEEP, FULL_TURN -> hurtableWithin(mob.position(), reach(attack));
             case AROUND_AXE -> hurtableWithin(axeHead(), AXE_LANDING_RADIUS);
         };
         for (LivingEntity victim : covered) {
@@ -475,7 +468,7 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         return switch (shape) {
             case SINGLE, CHOP -> cosine >= SINGLE_ARC_COSINE;
             case SWEEP -> cosine >= SWEEP_ARC_COSINE;
-            case AROUND, AROUND_AXE, FULL_TURN -> true;
+            case AROUND_AXE, FULL_TURN -> true;
         };
     }
 
@@ -485,8 +478,6 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         boolean hurt = victim.hurt(mob.damageSources().mobAttack(mob), damage);
         if (hurt && attack == Attack.KICK) {
             victim.knockback(KICK_KNOCKBACK, mob.getX() - victim.getX(), mob.getZ() - victim.getZ());
-        } else if (hurt && attack == Attack.STOMP) {
-            victim.push(0, STOMP_LIFT * (1 - victim.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)), 0);
         }
     }
 }
