@@ -1027,7 +1027,7 @@ public class ScorchedBlazeGameTests {
         List<Float> hits = recordTouchDamage(helper, blaze, golem, 14);
         helper.runAfterDelay(MOVE_START, () -> blaze.startAttack(new ScorchedBlazeDash(blaze)));
         helper.runAfterDelay(14, () -> {
-            helper.assertValueEqual(hits, List.of(16f), "touch damage in one dash");
+            helper.assertValueEqual(hits, List.of(25f), "touch damage in one dash");
             helper.succeed();
         });
     }

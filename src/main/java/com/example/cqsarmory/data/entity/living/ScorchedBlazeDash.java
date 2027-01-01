@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ScorchedBlazeDash extends ScorchedBlazeMove {
-    private static final float TOUCH_DAMAGE = 16f;
+    private static final float TOUCH_DAMAGE = 25f;
     private static final int MIN_DASHES = 4;
     private static final int MAX_DASHES = 6;
     private static final int MIN_DASH_TICKS = 4;
