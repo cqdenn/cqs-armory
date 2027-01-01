@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/handheld",
   "base": {
-    "parent": "cqs_armory:item/template_large_sword",
+    "parent": "cqs_armory:item/template_staff",
     "handler": "cqs_armory:weaponset_handler",
     "loader": "atlas_api:simple_model",
     "textures": {

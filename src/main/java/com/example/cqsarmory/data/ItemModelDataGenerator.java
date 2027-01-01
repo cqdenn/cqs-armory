@@ -73,6 +73,10 @@ public class ItemModelDataGenerator extends ModelProvider<ItemModelBuilder> {
                 ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "item/template_large_sword"))).handler(CqsArmory.MODID + ":weaponset_handler").loader("atlas_api:simple_model").texture("layer0", ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, WeaponsetAssetHandler.getAtlasLocation((TieredItem) item.get(), false))));
     }
 
+    public ItemModelBuilder atlasStaffItem(DeferredHolder<Item, ? extends Item> item) {
+        return atlas3DItem(item, CqsArmory.id("item/template_staff"));
+    }
+
     public ItemModelBuilder bowItemStandalone(DeferredHolder<Item, ? extends Item> item, BowType bowType) {
         String template = bowType.isLarge() ? "large_bow" : "shortbow";
         return ((AtlasBuilder) (withExistingParent(item.getId().getPath(),

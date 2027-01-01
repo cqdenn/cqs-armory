@@ -609,12 +609,12 @@ public class ItemRegistry {
         ItemModelDataGenerator.toRegister.add(generator -> generator.bowItemSeparateTransform(recurve, BowType.RECURVE_BOW));
         ItemModelDataGenerator.toRegister.add(generator -> generator.bowItemStandalone(shortbow, BowType.SHORTBOW));
         ItemModelDataGenerator.toRegister.add(generator -> generator.crossbowItemStandalone(crossbow));
-        ItemModelDataGenerator.toRegister.add(generator -> generator.atlasTransform(ice, generator.atlasLargeItem(ice)));
-        ItemModelDataGenerator.toRegister.add(generator -> generator.atlasTransform(fire, generator.atlasLargeItem(fire)));
-        ItemModelDataGenerator.toRegister.add(generator -> generator.atlasTransform(lightning, generator.atlasLargeItem(lightning)));
-        ItemModelDataGenerator.toRegister.add(generator -> generator.atlasTransform(necromancy, generator.atlasLargeItem(necromancy)));
-        ItemModelDataGenerator.toRegister.add(generator -> generator.atlasTransform(arcane, generator.atlasLargeItem(arcane)));
-        ItemModelDataGenerator.toRegister.add(generator -> generator.atlasTransform(holy, generator.atlasLargeItem(holy)));
+        ItemModelDataGenerator.toRegister.add(generator -> generator.atlasTransform(ice, generator.atlasStaffItem(ice)));
+        ItemModelDataGenerator.toRegister.add(generator -> generator.atlasTransform(fire, generator.atlasStaffItem(fire)));
+        ItemModelDataGenerator.toRegister.add(generator -> generator.atlasTransform(lightning, generator.atlasStaffItem(lightning)));
+        ItemModelDataGenerator.toRegister.add(generator -> generator.atlasTransform(necromancy, generator.atlasStaffItem(necromancy)));
+        ItemModelDataGenerator.toRegister.add(generator -> generator.atlasTransform(arcane, generator.atlasStaffItem(arcane)));
+        ItemModelDataGenerator.toRegister.add(generator -> generator.atlasTransform(holy, generator.atlasStaffItem(holy)));
 
         var weaponset = new Weaponset(warhammer, greatsword, halberd, scythe, mace, spear, rapier, greataxe, shortbow, recurve, longbow, crossbow, ice, fire, lightning, necromancy, arcane, holy, ingot);
         WEAPONSETS.add(weaponset);
