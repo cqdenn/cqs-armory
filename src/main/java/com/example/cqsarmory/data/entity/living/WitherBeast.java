@@ -133,7 +133,7 @@ public class WitherBeast extends AbstractSpellCastingMob implements Enemy, IAnim
                 .add(Attributes.ARMOR, 20)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.9)
                 .add(Attributes.FOLLOW_RANGE, 48)
-                .add(Attributes.MOVEMENT_SPEED, 0.272)
+                .add(Attributes.MOVEMENT_SPEED, 0.31)
                 .add(Attributes.STEP_HEIGHT, 1)
                 .add(Attributes.ENTITY_INTERACTION_RANGE, 6)
                 .add(AttributeRegistry.BLOOD_SPELL_POWER, 1.5);

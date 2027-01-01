@@ -949,7 +949,7 @@ public class WitherBeastGameTests {
     }
 
     @GameTest(batch = "wither_beast", template = "boss_arena", timeoutTicks = 900)
-    public static void waitsThirtySecondsBetweenLeaps(GameTestHelper helper) {
+    public static void waitsTwentySecondsBetweenLeaps(GameTestHelper helper) {
         WitherBeast beast = spawnFighter(helper, 3, spawnTarget(helper, EntityType.IRON_GOLEM, 12, 2));
         Vec3 spot = beast.position();
         List<Swing> swings = recordSwings(helper, beast);
@@ -964,7 +964,7 @@ public class WitherBeastGameTests {
             helper.assertTrue(leaps.size() >= 2, leaps.size() + " leaps");
             int wait = leaps.get(1).start - leaps.get(0).start;
             // held in place, he takes himself for stuck and may have to end a smash first
-            helper.assertTrue(wait >= 600 && wait <= 650, "leaps again after " + wait + " ticks");
+            helper.assertTrue(wait >= 400 && wait <= 450, "leaps again after " + wait + " ticks");
         });
     }
 
@@ -1620,12 +1620,12 @@ public class WitherBeastGameTests {
 
     @GameTest(batch = "wither_beast", template = "boss_arena")
     public static void walksSlowerThanAPlayer(GameTestHelper helper) {
-        // too far away for a leap
         WitherBeast beast = spawnFighter(helper, 1, spawnTarget(helper, EntityType.IRON_GOLEM, 19, 2, 19));
+        setNextTick(beast, "nextLeapTick", Integer.MAX_VALUE);
         helper.onEachTick(() -> {
             if (helper.getTick() > 15) {
                 double speed = 20 * Mth.length(beast.getX() - beast.xo, beast.getZ() - beast.zo);
-                helper.assertTrue(Math.abs(speed - 3.2) < 0.02, "walks " + speed + " blocks a second");
+                helper.assertTrue(Math.abs(speed - 4.16) < 0.02, "walks " + speed + " blocks a second");
             }
         });
         helper.runAfterDelay(30, helper::succeed);

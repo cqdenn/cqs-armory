@@ -80,7 +80,7 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
 
     private static final double LEAP_REACH = 16;
     private static final double LEAP_AXE_REACH = 20;
-    private static final int LEAP_COOLDOWN_TICKS = 600;
+    private static final int LEAP_COOLDOWN_TICKS = 400;
     private static final int LEAP_TICK = 14;
     private static final int AXE_LANDS_TICK = 28;
     private static final int AXE_FREE_TICK = 88;
@@ -93,7 +93,7 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
     private static final int GROUND_SEARCH_HEIGHT = 4;
 
     private static final int SPIN_COOLDOWN_TICKS = 600;
-    private static final double SPIN_SPEED_MODIFIER = 1.25;
+    private static final double SPIN_SPEED_MODIFIER = 1.1;
     private static final int SPIN_START_TICK = 10;
     private static final int TICKS_PER_TURN = 10;
     private static final int DIZZY_TICK = 110;
