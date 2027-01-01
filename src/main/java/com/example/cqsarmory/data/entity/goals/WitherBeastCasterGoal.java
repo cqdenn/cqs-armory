@@ -58,8 +58,7 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
     private static final double PAUSE_FLIGHT_DISTANCE = 8;
     private static final float DART_ARC = 75 * Mth.DEG_TO_RAD;
     private static final double DART_SPEED = 0.7;
-    private static final int MIN_HOVER_TICKS = 10;
-    private static final int MAX_HOVER_TICKS = 30;
+    private static final int HOVER_TICKS = 80;
     private static final double BOB_HEIGHT = 0.15;
     private static final float BOB_SPEED = 0.25f;
     private static final int SPOT_TRIES = 40;
@@ -94,12 +93,6 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
     @Override
     public boolean canUse() {
         return mob.canFight(Stage.CASTER) && super.canUse();
-    }
-
-    @Override
-    public void start() {
-        super.start();
-        nextDartTick = mob.tickCount;
     }
 
     @Override
@@ -166,7 +159,6 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
         if (casts.isEmpty()) {
             closestDistance = 0;
             nextCastTick = mob.tickCount + mob.getRandom().nextIntBetweenInclusive(MIN_PAUSE_TICKS, MAX_PAUSE_TICKS);
-            nextDartTick = mob.tickCount;
         } else {
             closestDistance = mob.distanceTo(target) - MAX_CLOSING_IN;
             nextCastTick = mob.tickCount + CAST_INTERVAL_TICKS;
@@ -186,7 +178,7 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
             if (spot.distanceTo(mob.position()) > DART_SPEED) {
                 mob.playSound(SoundEvents.BREEZE_DEFLECT, 1, casts.isEmpty() ? 0.5f : 1.5f);
             }
-            nextDartTick = mob.tickCount + Mth.ceil(spot.distanceTo(mob.position()) / DART_SPEED) + randomHoverTicks();
+            nextDartTick = mob.tickCount + Mth.ceil(spot.distanceTo(mob.position()) / DART_SPEED) + HOVER_TICKS;
         }
         Vec3 bob = new Vec3(0, BOB_HEIGHT * Mth.sin(mob.tickCount * BOB_SPEED), 0);
         Vec3 flight = spot.add(bob).subtract(mob.position());
@@ -200,10 +192,6 @@ public class WitherBeastCasterGoal extends WizardAttackGoal<WitherBeast> {
             flight = Vec3.ZERO;
         }
         mob.setDeltaMovement(flight);
-    }
-
-    private int randomHoverTicks() {
-        return mob.getRandom().nextIntBetweenInclusive(MIN_HOVER_TICKS, MAX_HOVER_TICKS);
     }
 
     // at random around the target, else the farthest from it that he can fly to and see it from

@@ -2803,34 +2803,49 @@ public class WitherBeastGameTests {
         });
     }
 
-    @GameTest(batch = "wither_beast_caster", template = "boss_arena", timeoutTicks = 1200)
+    @GameTest(batch = "wither_beast_caster", template = "boss_arena", timeoutTicks = 3000)
     public static void fliesFartherBetweenPatterns(GameTestHelper helper) {
         IronGolem golem = spawnStillGolem(helper, 10);
         WitherBeast beast = spawnCaster(helper, new Vec3(3.5, 2, 10.5), golem);
-        List<SpellCast> casts = recordSpells(helper, beast, golem);
-        Vec3[] lastCastFrom = new Vec3[1];
-        double[] farthest = new double[1];
-        List<Double> flights = new ArrayList<>();
+        List<Heard> sounds = recordSounds(helper, beast);
+        Map<Integer, Vec3> places = new HashMap<>();
         helper.onEachTick(() -> {
-            if (casts.isEmpty()) {
-                return;
-            }
-            int sinceCast = beast.tickCount - casts.getLast().tick;
-            if (sinceCast <= 0) {
-                lastCastFrom[0] = beast.position();
-                farthest[0] = 0;
-                return;
-            }
-            farthest[0] = Math.max(farthest[0], beast.position().distanceTo(lastCastFrom[0]));
-            if (sinceCast == 45) {
-                flights.add(farthest[0]);
-            }
+            places.put(beast.tickCount, beast.position());
+            // the longest flight takes under 50 ticks
+            List<Double> flights = heard(sounds, SoundEvents.BREEZE_DEFLECT).stream()
+                    .filter(flight -> flight.pitch == 0.5f && places.containsKey(flight.tick - 1) && places.containsKey(flight.tick + 50))
+                    .map(flight -> places.get(flight.tick - 1).distanceTo(places.get(flight.tick + 50)))
+                    .toList();
             if (flights.size() == 8) {
                 // he bobs by up to 0.15 blocks
                 long farFlights = flights.stream().filter(flight -> flight >= 7.7).count();
-                helper.assertTrue(farFlights >= 5, "flies far in " + farFlights + " of 8 pauses: " + flights);
+                helper.assertTrue(farFlights >= 5, "flies far in " + farFlights + " of 8 flights: " + flights);
                 helper.succeed();
             }
+        });
+    }
+
+    @GameTest(batch = "wither_beast_caster", template = "boss_arena", timeoutTicks = 800)
+    public static void hoversFourSecondsBetweenMoves(GameTestHelper helper) {
+        IronGolem golem = spawnStillGolem(helper, 10);
+        WitherBeast beast = spawnCaster(helper, new Vec3(3.5, 2, 10.5), golem);
+        List<Integer> waits = new ArrayList<>();
+        int[] lastMove = new int[1];
+        helper.onEachTick(() -> {
+            // he bobs by less
+            boolean isMoving = beast.position().distanceTo(new Vec3(beast.xo, beast.yo, beast.zo)) > 0.3;
+            if (isMoving) {
+                int wait = beast.tickCount - lastMove[0];
+                if (lastMove[0] > 0 && wait > 1) {
+                    waits.add(wait);
+                }
+                lastMove[0] = beast.tickCount;
+            }
+        });
+        helper.runAfterDelay(700, () -> {
+            helper.assertTrue(waits.size() >= 5, "only " + waits.size() + " waits in 700 ticks");
+            helper.assertTrue(waits.stream().allMatch(wait -> wait >= 80), "ticks between moves: " + waits);
+            helper.succeed();
         });
     }
 
@@ -2927,7 +2942,6 @@ public class WitherBeastGameTests {
         IronGolem golem = spawnStillGolem(helper, 10);
         WitherBeast beast = spawnCaster(helper, new Vec3(8.5, 2, 10.5), golem);
         int[] inRange = new int[1];
-        Set<BlockPos> places = new HashSet<>();
         helper.onEachTick(() -> {
             helper.assertTrue(beast.getY() >= golem.getY(), "below the floor");
             assertClearOfBlocks(helper, beast);
@@ -2935,12 +2949,10 @@ public class WitherBeastGameTests {
             helper.assertTrue(distance <= 16, distance + " blocks away");
             if (helper.getTick() > 100 && helper.getTick() <= 600 && distance >= 5) {
                 inRange[0]++;
-                places.add(beast.blockPosition());
             }
         });
         helper.runAfterDelay(610, () -> {
             helper.assertTrue(inRange[0] >= 450, "far enough on " + inRange[0] + " ticks of 500");
-            helper.assertTrue(places.size() > 40, "only " + places.size() + " places in 500 ticks");
             helper.succeed();
         });
     }
