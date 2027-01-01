@@ -9,6 +9,7 @@ import com.example.cqsarmory.items.weapons.GreataxeItem;
 import com.example.cqsarmory.registry.EntityRegistry;
 import com.example.cqsarmory.registry.ItemRegistry;
 import com.example.cqsarmory.registry.SoundRegistry;
+import io.redspace.ironslib.registry.IronsLibRegistries;
 import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.NeutralWizard;
@@ -177,10 +178,11 @@ public class Dwarf extends NeutralWizard implements IAnimatedAttacker {
                 .add(Attributes.ATTACK_DAMAGE, -4.5)
                 .add(Attributes.ATTACK_KNOCKBACK, 0.5)
                 .add(Attributes.MAX_HEALTH, 50.0)
-                .add(Attributes.ARMOR, 6)
+                .add(Attributes.ARMOR, 0)
                 .add(Attributes.FOLLOW_RANGE, 24.0)
                 .add(Attributes.MOVEMENT_SPEED, .3)
-                .add(Attributes.ENTITY_INTERACTION_RANGE, 3);
+                .add(Attributes.ENTITY_INTERACTION_RANGE, 3)
+                .add(IronsLibRegistries.AttributeRegistry.DODGE_CHANCE, -100);
     }
 
     @Override
