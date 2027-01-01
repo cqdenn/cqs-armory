@@ -345,7 +345,7 @@ public class ItemRegistry {
 
     public static final DeferredItem<Item> FLASHGUARD = ITEMS.register("flashguard",
             () -> new ExtendedShieldItem(new Item.Properties().stacksTo(1)
-                    .attributes(ExtendedShieldItem.createAttributes(5, new AttributeContainer[]{new AttributeContainer(Attributes.MOVEMENT_SPEED, 0.10, AttributeModifier.Operation.ADD_MULTIPLIED_BASE), new AttributeContainer(com.example.cqsarmory.registry.AttributeRegistry.DODGE_CHANCE, 0.1, AttributeModifier.Operation.ADD_VALUE)})),
+                    .attributes(ExtendedShieldItem.createAttributes(5, new AttributeContainer[]{new AttributeContainer(Attributes.MOVEMENT_SPEED, 0.10, AttributeModifier.Operation.ADD_MULTIPLIED_BASE), new AttributeContainer(IronsLibRegistries.AttributeRegistry.DODGE_CHANCE, 0.1, AttributeModifier.Operation.ADD_VALUE)})),
                     new SkillData(CQSpellRegistry.SHIELD_BASH_SPELL, 2))
     );
 

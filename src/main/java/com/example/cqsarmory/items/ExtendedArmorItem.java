@@ -4,6 +4,7 @@ import com.example.cqsarmory.CqsArmory;
 import com.example.cqsarmory.registry.AttributeRegistry;
 import com.google.common.base.Suppliers;
 import io.redspace.bowattributes.registry.BowAttributes;
+import io.redspace.ironslib.registry.IronsLibRegistries;
 import io.redspace.ironsspellbooks.item.weapons.AttributeContainer;
 import io.redspace.skillcasting.registry.SkillcastingAttributes;
 import net.minecraft.core.Holder;
@@ -62,11 +63,11 @@ public abstract class ExtendedArmorItem extends ArmorItem implements GeoItem {
     }
 
     public static AttributeContainer[] genericArcherArmorAttributes (float arrowDamage, float drawSpeed, int maxMomentum, int momentumOnHit, float dodgeChance, float moveSpeed, AttributeContainer extraAttribute) {
-        return new AttributeContainer[]{new AttributeContainer(BowAttributes.ARROW_DAMAGE, arrowDamage, AttributeModifier.Operation.ADD_MULTIPLIED_BASE), new AttributeContainer(BowAttributes.DRAW_SPEED, drawSpeed, AttributeModifier.Operation.ADD_MULTIPLIED_BASE), new AttributeContainer(AttributeRegistry.MAX_MOMENTUM, maxMomentum, AttributeModifier.Operation.ADD_VALUE), new AttributeContainer(AttributeRegistry.MOMENTUM_ON_HIT, momentumOnHit, AttributeModifier.Operation.ADD_VALUE), new AttributeContainer(AttributeRegistry.DODGE_CHANCE, dodgeChance, AttributeModifier.Operation.ADD_VALUE), new AttributeContainer(Attributes.MOVEMENT_SPEED, moveSpeed, AttributeModifier.Operation.ADD_MULTIPLIED_BASE), extraAttribute};
+        return new AttributeContainer[]{new AttributeContainer(BowAttributes.ARROW_DAMAGE, arrowDamage, AttributeModifier.Operation.ADD_MULTIPLIED_BASE), new AttributeContainer(BowAttributes.DRAW_SPEED, drawSpeed, AttributeModifier.Operation.ADD_MULTIPLIED_BASE), new AttributeContainer(AttributeRegistry.MAX_MOMENTUM, maxMomentum, AttributeModifier.Operation.ADD_VALUE), new AttributeContainer(AttributeRegistry.MOMENTUM_ON_HIT, momentumOnHit, AttributeModifier.Operation.ADD_VALUE), new AttributeContainer(IronsLibRegistries.AttributeRegistry.DODGE_CHANCE, dodgeChance, AttributeModifier.Operation.ADD_VALUE), new AttributeContainer(Attributes.MOVEMENT_SPEED, moveSpeed, AttributeModifier.Operation.ADD_MULTIPLIED_BASE), extraAttribute};
     }
 
     public static AttributeContainer[] genericArcherArmorAttributes (float arrowDamage, float drawSpeed, int maxMomentum, int momentumOnHit, float dodgeChance, float moveSpeed) {
-        return new AttributeContainer[]{new AttributeContainer(BowAttributes.ARROW_DAMAGE, arrowDamage, AttributeModifier.Operation.ADD_MULTIPLIED_BASE), new AttributeContainer(BowAttributes.DRAW_SPEED, drawSpeed, AttributeModifier.Operation.ADD_MULTIPLIED_BASE), new AttributeContainer(AttributeRegistry.MAX_MOMENTUM, maxMomentum, AttributeModifier.Operation.ADD_VALUE), new AttributeContainer(AttributeRegistry.MOMENTUM_ON_HIT, momentumOnHit, AttributeModifier.Operation.ADD_VALUE), new AttributeContainer(AttributeRegistry.DODGE_CHANCE, dodgeChance, AttributeModifier.Operation.ADD_VALUE), new AttributeContainer(Attributes.MOVEMENT_SPEED, moveSpeed, AttributeModifier.Operation.ADD_MULTIPLIED_BASE)};
+        return new AttributeContainer[]{new AttributeContainer(BowAttributes.ARROW_DAMAGE, arrowDamage, AttributeModifier.Operation.ADD_MULTIPLIED_BASE), new AttributeContainer(BowAttributes.DRAW_SPEED, drawSpeed, AttributeModifier.Operation.ADD_MULTIPLIED_BASE), new AttributeContainer(AttributeRegistry.MAX_MOMENTUM, maxMomentum, AttributeModifier.Operation.ADD_VALUE), new AttributeContainer(AttributeRegistry.MOMENTUM_ON_HIT, momentumOnHit, AttributeModifier.Operation.ADD_VALUE), new AttributeContainer(IronsLibRegistries.AttributeRegistry.DODGE_CHANCE, dodgeChance, AttributeModifier.Operation.ADD_VALUE), new AttributeContainer(Attributes.MOVEMENT_SPEED, moveSpeed, AttributeModifier.Operation.ADD_MULTIPLIED_BASE)};
     }
 
     public static AttributeContainer[] genericMeleeArmorAttributes (float attackDamage, float attackSpeed, int minRage, int maxRage, float rageDamage, float maxHealth, float blockStrength, AttributeContainer extraAttribute) {

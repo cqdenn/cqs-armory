@@ -3,6 +3,7 @@ package com.example.cqsarmory.registry;
 import com.example.cqsarmory.CqsArmory;
 import com.example.cqsarmory.data.effects.*;
 import io.redspace.bowattributes.registry.BowAttributes;
+import io.redspace.ironslib.registry.IronsLibRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -29,7 +30,7 @@ public class MobEffectRegistry {
     public static final DeferredHolder<MobEffect, MobEffect> BLEED = MOB_EFFECT_DEFERRED_REGISTER.register("bleed", () -> new BleedEffect(MobEffectCategory.HARMFUL, 0x630606));
     public static final DeferredHolder<MobEffect, MobEffect> SKY_STRIKE = MOB_EFFECT_DEFERRED_REGISTER.register("sky_strike", () -> new SkyStrikeEffect(MobEffectCategory.BENEFICIAL, 0x99a2a8));
     public static final DeferredHolder<MobEffect, MobEffect> SHIELD_BASH = MOB_EFFECT_DEFERRED_REGISTER.register("shield_bash", () -> new ShieldBashEffect(MobEffectCategory.BENEFICIAL, 0x9882a8));
-    public static final DeferredHolder<MobEffect, MobEffect> DODGE = MOB_EFFECT_DEFERRED_REGISTER.register("dodge", () -> new GenericEffect(MobEffectCategory.BENEFICIAL, 0x9882a8).addAttributeModifier(AttributeRegistry.DODGE_CHANCE, CqsArmory.id("mobeffect_dodge"), 1, AttributeModifier.Operation.ADD_VALUE));
+    public static final DeferredHolder<MobEffect, MobEffect> DODGE = MOB_EFFECT_DEFERRED_REGISTER.register("dodge", () -> new GenericEffect(MobEffectCategory.BENEFICIAL, 0x9882a8).addAttributeModifier(IronsLibRegistries.AttributeRegistry.DODGE_CHANCE, CqsArmory.id("mobeffect_dodge"), 1, AttributeModifier.Operation.ADD_VALUE));
     public static final DeferredHolder<MobEffect, MobEffect> INSTA_DRAW = MOB_EFFECT_DEFERRED_REGISTER.register("insta_draw", () -> new GenericEffect(MobEffectCategory.BENEFICIAL, 0x7772a8).addAttributeModifier(BowAttributes.DRAW_SPEED, CqsArmory.id("mobeffect_insta_draw"), 20, AttributeModifier.Operation.ADD_VALUE));
     public static final DeferredHolder<MobEffect, MobEffect> GENERIC_MAGE_AOE = MOB_EFFECT_DEFERRED_REGISTER.register("generic_mage_aoe", () -> new GenericMageAOEEffect(MobEffectCategory.BENEFICIAL, 0x7112a8));
     public static final DeferredHolder<MobEffect, MobEffect> HELLFIRE_MAGE_AOE = MOB_EFFECT_DEFERRED_REGISTER.register("hellfire_mage_aoe", () -> new HellfireMageAOEEffect(MobEffectCategory.BENEFICIAL, 0x7112a8));
