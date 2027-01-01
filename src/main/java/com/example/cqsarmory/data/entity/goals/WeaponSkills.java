@@ -2,7 +2,9 @@ package com.example.cqsarmory.data.entity.goals;
 
 import com.example.cqsarmory.registry.CQSpellRegistry;
 import com.example.cqsarmory.utils.CQSkillContainerUtils;
+import io.redspace.skillcasting.cast.SkillcastingData;
 import io.redspace.skillcasting.cast.SkillcastingManager;
+import io.redspace.skillcasting.cooldown.CooldownManager;
 import io.redspace.skillcasting.skill.AbstractSkill;
 import io.redspace.skillcasting.skill.SkillData;
 import io.redspace.skillcasting.container.SkillSlot;
@@ -40,6 +42,15 @@ public final class WeaponSkills {
             return distance <= BARRAGE_MAX_RANGE;
         }
         return distance <= meleeRange;
+    }
+
+    public static boolean castReady(Mob mob, LivingEntity target, float meleeRange, int cooldownTicks) {
+        CooldownManager cooldowns = SkillcastingData.get(mob).cooldowns();
+        return of(mob).stream()
+                .filter(skill -> isInRange(skill, mob.distanceTo(target), meleeRange) && !cooldowns.isOnCooldown(skill.getHolder()))
+                .findFirst()
+                .map(skill -> cast(mob, target, skill, cooldownTicks))
+                .orElse(false);
     }
 
     public static boolean cast(Mob mob, LivingEntity target, SkillData skill, int cooldownTicks) {

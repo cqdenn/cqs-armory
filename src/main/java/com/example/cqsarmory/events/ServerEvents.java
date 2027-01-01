@@ -104,6 +104,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
@@ -1439,6 +1440,13 @@ public class ServerEvents {
         event.put(EntityRegistry.WITHER_BEAST_BONE_PILE.get(), WitherBeastBonePile.prepareAttributes().build());
         event.put(EntityRegistry.WITHER_BEAST_RIB.get(), WitherBeastRib.prepareAttributes().build());
         event.put(EntityRegistry.WITHER_BEAST_SKELETON.get(), WitherBeastSkeleton.prepareAttributes().build());
+    }
+
+    // bow_attributes sets the arrow damage of every entity to 0 in this event
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onAttributeModify(EntityAttributeModificationEvent event) {
+        // halves the average arrow damage with a dwarvensteel bow
+        event.add(EntityRegistry.DWARF.get(), BowAttributes.ARROW_DAMAGE, -6);
     }
 
     @SubscribeEvent

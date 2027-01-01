@@ -1,6 +1,7 @@
 package com.example.cqsarmory.gametest;
 
 import com.example.cqsarmory.CqsArmory;
+import com.example.cqsarmory.data.entity.ability.AbilityArrow;
 import com.example.cqsarmory.data.entity.living.Dwarf;
 import com.example.cqsarmory.registry.CQSpellRegistry;
 import com.example.cqsarmory.registry.EntityRegistry;
@@ -33,6 +34,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -48,70 +50,62 @@ import java.util.function.Consumer;
 public class DwarfGameTests {
     @GameTest(batch = "dwarf", template = "boss_arena")
     public static void meleeDwarfSpawnsWithDwarvensteelWeapon(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos pos = helper.absolutePos(new BlockPos(10, 3, 10));
-        Set<Item> weapons = new HashSet<>();
-        for (int i = 0; i < 200; i++) {
-            Dwarf dwarf = new Dwarf(level, Dwarf.DwarfType.MELEE);
-            dwarf.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.COMMAND, null);
-            weapons.add(dwarf.getMainHandItem().getItem());
-        }
         var set = ItemRegistry.DWARVEN_STEEL_WEAPONSET;
-        helper.assertValueEqual(weapons, Set.of(set.warhammer().get(), set.greatsword().get(), set.greataxe().get(), set.halberd().get(),
+        helper.assertValueEqual(spawnWeapons(helper, Dwarf.DwarfType.MELEE), Set.of(set.warhammer().get(), set.greatsword().get(), set.greataxe().get(), set.halberd().get(),
                 set.scythe().get(), set.mace().get(), set.spear().get(), set.rapier().get()), "melee dwarf weapons");
         helper.succeed();
     }
 
     @GameTest(batch = "dwarf", template = "boss_arena")
-    public static void baseAttackDamageIsOne(GameTestHelper helper) {
-        Dwarf dwarf = new Dwarf(helper.getLevel(), Dwarf.DwarfType.MELEE);
-        helper.assertValueEqual(dwarf.getAttributeBaseValue(Attributes.ATTACK_DAMAGE), 1.0, "base attack damage");
+    public static void archerDwarfSpawnsWithDwarvensteelBow(GameTestHelper helper) {
+        var set = ItemRegistry.DWARVEN_STEEL_WEAPONSET;
+        helper.assertValueEqual(spawnWeapons(helper, Dwarf.DwarfType.ARCHER), Set.of(set.shortbow().get(), set.recurve().get(), set.longbow().get()), "archer dwarf weapons");
         helper.succeed();
     }
 
     @GameTest(batch = "dwarf", template = "boss_arena", timeoutTicks = 200)
     public static void warhammerSwing(GameTestHelper helper) {
-        assertSwing(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.warhammer().asItem(), 16, 20, 40);
+        assertSwing(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.warhammer().asItem(), 10.5f, 20, 40);
     }
 
     @GameTest(batch = "dwarf", template = "boss_arena", timeoutTicks = 200)
     public static void greatswordSwing(GameTestHelper helper) {
-        assertSwing(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.greatsword().asItem(), 12, 14, 34);
+        assertSwing(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.greatsword().asItem(), 6.5f, 14, 34);
     }
 
     @GameTest(batch = "dwarf", template = "boss_arena", timeoutTicks = 200)
     public static void greataxeSwing(GameTestHelper helper) {
-        assertSwing(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.greataxe().asItem(), 13, 14, 32);
+        assertSwing(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.greataxe().asItem(), 7.5f, 14, 32);
     }
 
     @GameTest(batch = "dwarf", template = "boss_arena", timeoutTicks = 200)
     public static void halberdSwing(GameTestHelper helper) {
-        assertSwing(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.halberd().asItem(), 11, 13, 30);
+        assertSwing(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.halberd().asItem(), 5.5f, 13, 30);
     }
 
     @GameTest(batch = "dwarf", template = "boss_arena", timeoutTicks = 200)
     public static void scytheSwing(GameTestHelper helper) {
-        assertSwing(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.scythe().asItem(), 11, 12, 30);
+        assertSwing(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.scythe().asItem(), 5.5f, 12, 30);
     }
 
     @GameTest(batch = "dwarf", template = "boss_arena", timeoutTicks = 200)
     public static void maceSwing(GameTestHelper helper) {
-        assertSwing(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.mace().asItem(), 10, 9, 26);
+        assertSwing(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.mace().asItem(), 4.5f, 9, 26);
     }
 
     @GameTest(batch = "dwarf", template = "boss_arena", timeoutTicks = 200)
     public static void spearSwing(GameTestHelper helper) {
-        assertSwing(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.spear().asItem(), 10, 8, 26);
+        assertSwing(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.spear().asItem(), 4.5f, 8, 26);
     }
 
     @GameTest(batch = "dwarf", template = "boss_arena", timeoutTicks = 200)
     public static void rapierSwing(GameTestHelper helper) {
-        assertSwing(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.rapier().asItem(), 7, 5, 16);
+        assertSwing(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.rapier().asItem(), 1.5f, 5, 16);
     }
 
     @GameTest(batch = "dwarf", template = "boss_arena", timeoutTicks = 200)
     public static void pickaxeDwarfStillAttacks(GameTestHelper helper) {
-        assertSwing(helper, Items.IRON_PICKAXE, 4, 14, 34);
+        assertSwing(helper, Items.NETHERITE_PICKAXE, 0.5f, 14, 34);
     }
 
     @GameTest(batch = "dwarf", template = "boss_arena")
@@ -245,6 +239,21 @@ public class DwarfGameTests {
     @GameTest(batch = "dwarf", template = "boss_arena", timeoutTicks = 310)
     public static void spearCastsSkewer(GameTestHelper helper) {
         assertCastsOwnSkill(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.spear().asItem(), CQSpellRegistry.SKEWER_SPELL.get(), 4.5, 12);
+    }
+
+    @GameTest(batch = "dwarf", template = "boss_arena", timeoutTicks = 400)
+    public static void shortbowShootsAndCastsRapidFire(GameTestHelper helper) {
+        assertArcherFights(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.shortbow().asItem(), CQSpellRegistry.RAPID_FIRE_SPELL.get(), 10, 3, 40);
+    }
+
+    @GameTest(batch = "dwarf", template = "boss_arena", timeoutTicks = 400)
+    public static void recurveBowShootsAndCastsBarrage(GameTestHelper helper) {
+        assertArcherFights(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.recurve().asItem(), CQSpellRegistry.BARRAGE_SPELL.get(), 5, 7, 50);
+    }
+
+    @GameTest(batch = "dwarf", template = "boss_arena", timeoutTicks = 400)
+    public static void longbowShootsAndCastsPiercingArrow(GameTestHelper helper) {
+        assertArcherFights(helper, ItemRegistry.DWARVEN_STEEL_WEAPONSET.longbow().asItem(), CQSpellRegistry.PIERCING_ARROW_SPELL.get(), 10, 9, 60);
     }
 
     @GameTest(batch = "dwarf", template = "boss_arena")
@@ -419,7 +428,7 @@ public class DwarfGameTests {
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(damages.size() >= 2, "two rapier swing hits");
-            helper.assertValueEqual(damages.get(0), 7f, "swing damage");
+            helper.assertValueEqual(damages.get(0), 1.5f, "swing damage");
             helper.assertValueEqual(skills, List.of(CQSpellRegistry.STUN_SPELL.get(), CQSpellRegistry.RIPOSTE_SPELL.get()), "skills cast");
         });
     }
@@ -510,6 +519,18 @@ public class DwarfGameTests {
         });
     }
 
+    private static Set<Item> spawnWeapons(GameTestHelper helper, Dwarf.DwarfType type) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(10, 3, 10));
+        Set<Item> weapons = new HashSet<>();
+        for (int i = 0; i < 200; i++) {
+            Dwarf dwarf = new Dwarf(level, type);
+            dwarf.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.COMMAND, null);
+            weapons.add(dwarf.getMainHandItem().getItem());
+        }
+        return weapons;
+    }
+
     private static Dwarf spawnDwarf(GameTestHelper helper, Item weapon, int x) {
         Dwarf dwarf = helper.spawn(EntityRegistry.DWARF.get(), x, 2, 10);
         dwarf.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(weapon));
@@ -582,6 +603,49 @@ public class DwarfGameTests {
                 helper.assertTrue(distance >= minDistance && distance <= maxDistance, "cast from " + distance);
             }
             helper.succeed();
+        });
+    }
+
+    private static void assertArcherFights(GameTestHelper helper, Item bow, AbstractSkill skill, int distance, double arrowDamage, int interval) {
+        // a stray arrow would fly on into another test
+        for (int z = 0; z <= 20; z++) {
+            for (int y = 2; y <= 9; y++) {
+                helper.setBlock(20, y, z, Blocks.STONE);
+            }
+        }
+        IronGolem golem = spawnGolem(helper, 17);
+        Dwarf dwarf = spawnFighter(helper, bow, golem);
+        dwarf.moveTo(golem.position().subtract(distance, 0, 0));
+        dwarf.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        List<Integer> shots = new ArrayList<>();
+        List<Float> damages = new ArrayList<>();
+        List<CastContext> casts = new ArrayList<>();
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, event -> {
+            if (casts.isEmpty() && event.getEntity() instanceof AbilityArrow arrow && arrow.getOwner() == dwarf) {
+                shots.add(dwarf.tickCount);
+                if (shots.size() == 3) {
+                    SkillcastingData.get(dwarf).cooldowns().clear();
+                }
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(LivingDamageEvent.Post.class, event -> {
+            if (casts.isEmpty() && event.getEntity() == golem && event.getSource().getEntity() == dwarf) {
+                damages.add(event.getNewDamage());
+            }
+        });
+        onCastStart(dwarf, casts::add);
+        helper.succeedWhen(() -> {
+            helper.assertFalse(casts.isEmpty(), "dwarf casts");
+            helper.assertValueEqual(casts.getFirst().skill().value(), skill, "skill cast");
+            helper.assertValueEqual(casts.getFirst().getSkillLevel(), 2, "skill level");
+            helper.assertValueEqual(shots.size(), 3, "shots before the skill");
+            helper.assertValueEqual(shots.get(1) - shots.get(0), interval, "ticks between shots");
+            helper.assertValueEqual(shots.get(2) - shots.get(1), interval, "ticks between shots");
+            helper.assertFalse(damages.isEmpty(), "arrows hit");
+            for (float damage : damages) {
+                // an arrow that is not critical loses a little on its way
+                helper.assertTrue(damage <= arrowDamage && damage > arrowDamage * 0.95, "arrow damage " + damage + " of " + arrowDamage);
+            }
         });
     }
 

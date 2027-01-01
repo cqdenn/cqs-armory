@@ -1,14 +1,14 @@
 package com.example.cqsarmory.data.entity.living;
 
 import com.example.cqsarmory.CqsArmory;
+import com.example.cqsarmory.data.entity.goals.DwarfBowAttackGoal;
 import com.example.cqsarmory.data.entity.goals.DwarfMeleeAttackGoal;
 import com.example.cqsarmory.data.entity.goals.DwarfWizardAttackGoal;
 import com.example.cqsarmory.items.MagicStaffItem;
 import com.example.cqsarmory.items.weapons.GreataxeItem;
-import com.example.cqsarmory.registry.CQSpellRegistry;
 import com.example.cqsarmory.registry.EntityRegistry;
+import com.example.cqsarmory.registry.ItemRegistry;
 import com.example.cqsarmory.registry.SoundRegistry;
-import io.redspace.bowattributes.registry.BowAttributes;
 import io.redspace.ironsspellbooks.registries.SpellRegistry;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.NeutralWizard;
@@ -17,6 +17,7 @@ import io.redspace.ironsspellbooks.entity.mobs.goals.WizardAttackGoal;
 import io.redspace.ironsspellbooks.entity.mobs.goals.WizardRecoverGoal;
 import io.redspace.ironsspellbooks.item.weapons.StaffItem;
 import io.redspace.skillcasting.animation.IAnimatedAttacker;
+import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -36,6 +37,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.neoforged.neoforge.registries.DeferredItem;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.AnimationState;
@@ -50,15 +52,7 @@ import java.util.Optional;
 public class Dwarf extends NeutralWizard implements IAnimatedAttacker {
 
     public static final ResourceLocation modelResource = ResourceLocation.fromNamespaceAndPath(CqsArmory.MODID, "geo/dwarf.geo.json");
-    private final WizardAttackGoal bowGoal = new DwarfWizardAttackGoal(this)
-            .setSpells(
-                    List.of(CQSpellRegistry.RAPID_FIRE_SPELL.get(), CQSpellRegistry.PIERCING_ARROW_SPELL.get(), CQSpellRegistry.BARRAGE_SPELL.get()),
-                    List.of(),
-                    List.of(),
-                    List.of()
-            )
-            .setSpellQuality(0.5f, 0.5f)
-            .setDrinksPotions();
+    private final WizardAttackGoal bowGoal = new DwarfBowAttackGoal(this);
     private final WizardAttackGoal meleeGoal = new DwarfMeleeAttackGoal(this);
     private final WizardAttackGoal magicGoal = new DwarfWizardAttackGoal(this)
             .setSpells(
@@ -74,7 +68,6 @@ public class Dwarf extends NeutralWizard implements IAnimatedAttacker {
     private final Item archerHelmet = Items.CHAINMAIL_HELMET;
     private final Item mageHelmet = io.redspace.ironsspellbooks.registries.ItemRegistry.NETHERITE_MAGE_HELMET.get();
 
-    private final Item archerHandItem = Items.BOW;
     private final Item mageHandItem = io.redspace.ironsspellbooks.registries.ItemRegistry.GRAYBEARD_STAFF.get();
 
     @Nullable
@@ -172,15 +165,21 @@ public class Dwarf extends NeutralWizard implements IAnimatedAttacker {
 
     }
 
+    private static Item randomBow() {
+        ItemRegistry.Weaponset set = ItemRegistry.DWARVEN_STEEL_WEAPONSET;
+        List<DeferredItem> bows = List.of(set.shortbow(), set.recurve(), set.longbow());
+        return Util.getRandom(bows, Utils.random).asItem();
+    }
+
+    // negative attack damage halves the average hit with a dwarvensteel weapon
     public static AttributeSupplier.Builder prepareAttributes() {
         return LivingEntity.createLivingAttributes()
-                .add(Attributes.ATTACK_DAMAGE, 1.0)
-                .add(BowAttributes.ARROW_DAMAGE, 6.0)//+8 from vanilla bow
+                .add(Attributes.ATTACK_DAMAGE, -4.5)
                 .add(Attributes.ATTACK_KNOCKBACK, 0.5)
                 .add(Attributes.MAX_HEALTH, 50.0)
                 .add(Attributes.ARMOR, 6)
                 .add(Attributes.FOLLOW_RANGE, 24.0)
-                .add(Attributes.MOVEMENT_SPEED, .4)
+                .add(Attributes.MOVEMENT_SPEED, .3)
                 .add(Attributes.ENTITY_INTERACTION_RANGE, 3);
     }
 
@@ -201,7 +200,7 @@ public class Dwarf extends NeutralWizard implements IAnimatedAttacker {
                     this.setItemSlot(EquipmentSlot.HEAD, new ItemStack(meleeHelmet));
                 }
                 case ARCHER -> {
-                    this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(archerHandItem));
+                    this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(randomBow()));
                     this.setItemSlot(EquipmentSlot.HEAD, new ItemStack(archerHelmet));
                 }
                 case MAGE -> {
@@ -216,7 +215,7 @@ public class Dwarf extends NeutralWizard implements IAnimatedAttacker {
                     this.setItemSlot(EquipmentSlot.HEAD, new ItemStack(meleeHelmet));
                 }
                 case 1 -> {
-                    this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(archerHandItem));
+                    this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(randomBow()));
                     this.setItemSlot(EquipmentSlot.HEAD, new ItemStack(archerHelmet));
                 }
                 default -> {
@@ -254,7 +253,7 @@ public class Dwarf extends NeutralWizard implements IAnimatedAttacker {
 
     @Override
     public void playAnimation(String animationId) {
-        this.animationToPlay = RawAnimation.begin().thenPlay(animationId);
+        this.animationToPlay = animationId.isEmpty() ? RawAnimation.begin() : RawAnimation.begin().thenPlay(animationId);
     }
 
     private PlayState meleePredicate(AnimationState<Dwarf> state) {
@@ -263,7 +262,7 @@ public class Dwarf extends NeutralWizard implements IAnimatedAttacker {
             state.getController().setAnimation(this.animationToPlay);
             this.animationToPlay = null;
         }
-        return PlayState.CONTINUE;
+        return state.getController().getAnimationState() == AnimationController.State.STOPPED ? PlayState.STOP : PlayState.CONTINUE;
     }
 
     @Override

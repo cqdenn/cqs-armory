@@ -15,7 +15,6 @@ import io.redspace.skillcasting.animation.IAnimatedAttacker;
 import io.redspace.skillcasting.cooldown.CooldownInstance;
 import io.redspace.skillcasting.cooldown.CooldownManager;
 import io.redspace.skillcasting.cast.SkillcastingData;
-import io.redspace.skillcasting.skill.SkillData;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -255,11 +254,7 @@ public class WitherBeastSkeleton extends AbstractSpellCastingMob implements Enem
         if (!this.isSoul() || this.hasEffect(MobEffectRegistry.STUNNED) || !this.getSensing().hasLineOfSight(target)) {
             return false;
         }
-        CooldownManager cooldowns = SkillcastingData.get(this).cooldowns();
-        Optional<SkillData> ready = WeaponSkills.of(this).stream()
-                .filter(skill -> WeaponSkills.isInRange(skill, this.distanceTo(target), this.meleeRange()) && !cooldowns.isOnCooldown(skill.getHolder()))
-                .findFirst();
-        this.awaitingLanding = ready.isPresent() && WeaponSkills.cast(this, target, ready.get(), SKILL_COOLDOWN_TICKS);
+        this.awaitingLanding = WeaponSkills.castReady(this, target, this.meleeRange(), SKILL_COOLDOWN_TICKS);
         if (this.awaitingLanding) {
             // walking on would turn the skeleton away from its target
             this.getNavigation().stop();
