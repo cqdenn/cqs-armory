@@ -1532,16 +1532,16 @@ public class ServerEvents {
     static final Map<String, Integer> stacks = Map.of(
             "irons_spellbooks:acupuncture", 1,
             "irons_spellbooks:blood_needles", 1,
-            "irons_spellbooks:blood_slash", 5,
-            "irons_spellbooks:devour", 3,
-            "irons_spellbooks:ray_of_siphoning", 2
+            "irons_spellbooks:blood_slash", 1,
+            "irons_spellbooks:devour", 1,
+            "irons_spellbooks:ray_of_siphoning", 1
     );
 
     @SubscribeEvent
     public static void mageBleed (LivingDamageEvent.Pre event) {
         if (event.getSource() instanceof SpellDamageSource spellSource && stacks.containsKey(spellSource.spell().getSkillId().toString()) && spellSource.getEntity() instanceof LivingEntity attacker) {
             LivingEntity target = event.getEntity();
-            CQtils.addBleedStacks(attacker, target, stacks.get(spellSource.spell().getSkillId().toString()), 200);
+            CQtils.addBleedStacks(attacker, target, stacks.get(spellSource.spell().getSkillId().toString()), 100);
         }
     }
 
