@@ -20,18 +20,17 @@ public class ShieldBashEffect extends NonCurableEffect {
 
     @Override
     public boolean applyEffectTick(LivingEntity livingEntity, int amplifier) {
-        List<Entity> list = livingEntity.level().getEntities(livingEntity, livingEntity.getBoundingBox().inflate(1.2));
+        List<Entity> targets = CQtils.getAttackTargets(livingEntity.level(), livingEntity, livingEntity.getBoundingBox().inflate(1.2));
         var damageSource = CQSpellRegistry.SHIELD_BASH_SPELL.get().getDamageSource(livingEntity.level(), null, livingEntity);
-        if (!list.isEmpty()) {
-            for (Entity entity : list) {
-                if (entity instanceof LivingEntity target && !CQtils.isFriendlyFireBetween(livingEntity, target)) {
-                    target.hurt(damageSource, (float) livingEntity.getAttribute(Attributes.ATTACK_DAMAGE).getValue() * SHIELD_BASH_ATTACK_DAMAGE_MULTIPLIER);
-                    target.addEffect(new MobEffectInstance(MobEffectRegistry.STUNNED, 20 * (amplifier + 1), 100, false, false, true));
-                    livingEntity.setDeltaMovement(0, 0, 0);
-                    livingEntity.hurtMarked = true;
-                    return false;
-                }
+        if (!targets.isEmpty()) {
+            Entity target = targets.getFirst();
+            target.hurt(damageSource, (float) livingEntity.getAttribute(Attributes.ATTACK_DAMAGE).getValue() * SHIELD_BASH_ATTACK_DAMAGE_MULTIPLIER);
+            if (CQtils.getWholeEntity(target) instanceof LivingEntity living) {
+                living.addEffect(new MobEffectInstance(MobEffectRegistry.STUNNED, 20 * (amplifier + 1), 100, false, false, true));
             }
+            livingEntity.setDeltaMovement(0, 0, 0);
+            livingEntity.hurtMarked = true;
+            return false;
         }
         return true;
     }

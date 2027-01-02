@@ -8,7 +8,6 @@ import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.spells.SpellAnimations;
 import io.redspace.ironsspellbooks.spells.SpellRarity;
 import io.redspace.skillcasting.animation.AnimationHolder;
-import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.skillcasting.cast.CastContext;
 import io.redspace.skillcasting.cast.CastType;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
@@ -102,12 +101,14 @@ public class ExecuteSpell extends AbstractSpell {
         return (int) (getBonusDamage(spellLevel) * 100);
     }
 
-    public double getDamage(LivingEntity target, LivingEntity caster, ItemStack weaponItem, int spellLevel) {
+    public double getDamage(Entity target, LivingEntity caster, ItemStack weaponItem, int spellLevel) {
         float damage = (float) caster.getAttribute(Attributes.ATTACK_DAMAGE).getValue();
         int harmfulEffects = 0;
-        for (MobEffectInstance effect : target.getActiveEffects()) {
-            if (effect.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) {
-                harmfulEffects += 1;
+        if (CQtils.getWholeEntity(target) instanceof LivingEntity living) {
+            for (MobEffectInstance effect : living.getActiveEffects()) {
+                if (effect.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) {
+                    harmfulEffects += 1;
+                }
             }
         }
         float bonusDamage = (getBonusDamage(spellLevel) * harmfulEffects) * damage;
@@ -133,19 +134,17 @@ public class ExecuteSpell extends AbstractSpell {
         if (!(test instanceof LivingEntity entity)) return;
         Vec3 forward = entity.getForward();
         Vec3 hitLocation = entity.position().add(0, entity.getBbHeight() * .3f, 0).add(forward.scale(distance));
-        var entities = level.getEntities(entity, AABB.ofSize(hitLocation, radius * 2, radius, radius * 2));
+        var targets = CQtils.getAttackTargets(level, entity, AABB.ofSize(hitLocation, radius * 2, radius, radius * 2),
+                target -> target.position().subtract(entity.getEyePosition()).dot(forward) >= 0
+                        && target.getBoundingBox().getCenter().subtract(entity.getEyePosition()).dot(forward) >= 0
+                        && entity.distanceToSqr(target) < radius * radius
+                        && CQtils.hasLineOfSight(level, entity.getEyePosition(), target));
         var damageSource = CQSpellRegistry.EXECUTE_SPELL.get().getDamageSource(level, null, entity);
         ItemStack weaponItem = castContext.getCastSource().isFromSlot(EquipmentSlot.OFFHAND) ? entity.getOffhandItem() : entity.getMainHandItem();
-        for (Entity targetEntity : entities) {
-            if (targetEntity instanceof LivingEntity living && !CQtils.isFriendlyFireBetween(entity, targetEntity) && targetEntity.isAlive() && entity.isPickable() && targetEntity.position().subtract(entity.getEyePosition()).dot(forward) >= 0 && entity.distanceToSqr(targetEntity) < radius * radius && Utils.hasLineOfSight(level, entity.getEyePosition(), targetEntity.getBoundingBox().getCenter(), true)) {
-                Vec3 offsetVector = targetEntity.getBoundingBox().getCenter().subtract(entity.getEyePosition());
-                if (offsetVector.dot(forward) >= 0) {
-                    if (targetEntity.hurt(damageSource, (float) getDamage(living, entity, weaponItem, castContext.getSkillLevel()))) {
-                        EnchantmentHelper.doPostAttackEffects((ServerLevel) level, targetEntity, damageSource);
-                    }
-                }
+        for (Entity target : targets) {
+            if (target.hurt(damageSource, (float) getDamage(target, entity, weaponItem, castContext.getSkillLevel()))) {
+                EnchantmentHelper.doPostAttackEffects(level, CQtils.getWholeEntity(target), damageSource);
             }
         }
     }
 }
-

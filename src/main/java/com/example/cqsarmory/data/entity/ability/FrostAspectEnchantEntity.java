@@ -4,6 +4,7 @@ import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.entity.mobs.frozen_humanoid.FrozenHumanoid;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
+import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -63,12 +64,11 @@ public class FrostAspectEnchantEntity extends FrozenHumanoid {
         var collider = this.getBoundingBox().inflate(2);
         var radius = collider.getXsize();
         Vec3 center = collider.getCenter();
-        var entities = level.getEntities(this, collider);
-        for (Entity entity : entities) {
-            double distanceSqr = entity.distanceToSqr(center);
-            if (distanceSqr < radius * radius && entity.canBeHitByProjectile() && !CQtils.isFriendlyFireBetween(entity, getOwner()) && Utils.hasLineOfSight(level, center, entity.getBoundingBox().getCenter(), true)) {
-                entity.hurt(new DamageSource(damageSources().damageTypes.getHolder(DamageTypes.EXPLOSION).get(), this, getOwner()), damage);
-            }
+        // Allyship spares the owner's other clones, so they do not set each other off
+        var targets = CQtils.getAttackTargets(level, getOwner(), collider,
+                target -> Allyship.canHurt(getOwner(), target) && target.distanceToSqr(center) < radius * radius && CQtils.hasLineOfSight(level, center, target));
+        for (Entity target : targets) {
+            target.hurt(new DamageSource(damageSources().damageTypes.getHolder(DamageTypes.EXPLOSION).get(), this, getOwner()), damage);
         }
         MagicManager.spawnParticles(level, ParticleHelper.SNOW_DUST, getX(), getY() + 1, getZ(), 50, 0.2, 0.2, 0.2, 0.2, false);
         MagicManager.spawnParticles(level, ParticleHelper.SNOWFLAKE, getX(), getY() + 1, getZ(), 50, 0.2, 0.2, 0.2, 0.2, false);

@@ -75,15 +75,14 @@ public class FireArrow extends AbilityArrow{
                             if (getOwner() instanceof LivingEntity living) damage *= (float) living.getAttributeValue(AttributeRegistry.FIRE_SPELL_POWER);
                             float finalDmg = damage;
                             var source = SpellDamageSource.source(SpellRegistry.SCORCH_SPELL.get(), level(), this, owner, this.position());
-                            level().getEntitiesOfClass(LivingEntity.class, new AABB(targetArea.subtract(radius, radius, radius), targetArea.add(radius, radius, radius)),
-                                            livingEntity -> livingEntity != owner &&
-                                                    horizontalDistanceSqr(livingEntity, targetArea) < radiusSqr &&
-                                                    livingEntity.isPickable() &&
-                                                    !CQtils.isFriendlyFireBetween(livingEntity, owner) &&
-                                                    Utils.hasLineOfSight(level(), targetArea.add(0, 1.5, 0), livingEntity.getBoundingBox().getCenter(), true))
-                                    .forEach(livingEntity -> {
-                                        DamageSources.applyDamage(livingEntity, finalDmg, source);
-                                        DamageSources.ignoreNextKnockback(livingEntity);
+                            CQtils.getAttackTargets(level(), owner, new AABB(targetArea, targetArea).inflate(radius),
+                                            victim -> horizontalDistanceSqr(victim, targetArea) < radiusSqr &&
+                                                    CQtils.hasLineOfSight(level(), targetArea.add(0, 1.5, 0), victim))
+                                    .forEach(victim -> {
+                                        DamageSources.applyDamage(victim, finalDmg, source);
+                                        if (CQtils.getWholeEntity(victim) instanceof LivingEntity living) {
+                                            DamageSources.ignoreNextKnockback(living);
+                                        }
                                     });
                             fire.discard();
 
@@ -95,9 +94,9 @@ public class FireArrow extends AbilityArrow{
                 });
     }
 
-    private float horizontalDistanceSqr(LivingEntity livingEntity, Vec3 vec3) {
-        var dx = livingEntity.getX() - vec3.x;
-        var dz = livingEntity.getZ() - vec3.z;
+    private float horizontalDistanceSqr(Entity entity, Vec3 vec3) {
+        var dx = entity.getX() - vec3.x;
+        var dz = entity.getZ() - vec3.z;
         return (float) (dx * dx + dz * dz);
     }
 }

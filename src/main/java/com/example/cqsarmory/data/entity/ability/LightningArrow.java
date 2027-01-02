@@ -1,5 +1,6 @@
 package com.example.cqsarmory.data.entity.ability;
 
+import com.example.cqsarmory.utils.CQtils;
 import com.example.cqsarmory.registry.EntityRegistry;
 import io.redspace.ironsspellbooks.registries.AttributeRegistry;
 import io.redspace.ironsspellbooks.registries.SpellRegistry;
@@ -9,7 +10,6 @@ import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
@@ -50,14 +50,12 @@ public class LightningArrow extends AbilityArrow{
                 float finDmg = damage;
                 var source = SpellDamageSource.source(SpellRegistry.LIGHTNING_BOLT_SPELL.get(), level(), this, getOwner(), this.position());
                 var finalpos = pos;
-                level().getEntities(getOwner(), AABB.ofSize(finalpos, radius * 2, radius * 2, radius * 2), (target) -> this.canHit(getOwner(), target)).forEach(target -> {
-                    double distance = target.distanceToSqr(finalpos);
-                    if (distance < radius * radius && Utils.hasLineOfSight(level(), finalpos.add(0, 2, 0), target.getBoundingBox().getCenter(), true)) {
-                        float finalDamage = (float) (finDmg * (1 - distance / (radius * radius)));
-                        DamageSources.applyDamage(target, finalDamage, source);
-                        if (target instanceof Creeper creeper) {
-                            creeper.thunderHit((ServerLevel) level(), lightningBolt);
-                        }
+                CQtils.getAttackTargets(level(), getOwner(), AABB.ofSize(finalpos, radius * 2, radius * 2, radius * 2),
+                        target -> target.distanceToSqr(finalpos) < radius * radius && CQtils.hasLineOfSight(level(), finalpos.add(0, 2, 0), target)).forEach(target -> {
+                    float finalDamage = (float) (finDmg * (1 - target.distanceToSqr(finalpos) / (radius * radius)));
+                    DamageSources.applyDamage(target, finalDamage, source);
+                    if (target instanceof Creeper creeper) {
+                        creeper.thunderHit((ServerLevel) level(), lightningBolt);
                     }
                 });
             }
@@ -87,9 +85,5 @@ public class LightningArrow extends AbilityArrow{
     @Override
     protected void onHitBlock(BlockHitResult result) {
         super.onHitBlock(result);
-    }
-
-    private boolean canHit(Entity owner, Entity target) {
-        return target != owner && target.isAlive() && target.isPickable() && !target.isSpectator();
     }
 }

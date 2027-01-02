@@ -4,7 +4,6 @@ import com.example.cqsarmory.registry.CQSpellRegistry;
 import com.example.cqsarmory.registry.MobEffectRegistry;
 import com.example.cqsarmory.spells.SkewerSpell;
 import com.example.cqsarmory.utils.CQtils;
-import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.skillcasting.selection.SkillSelectionManager;
 import net.minecraft.server.level.ServerLevel;
@@ -37,23 +36,22 @@ public class SkewerEffect extends NonCurableEffect {
 
     @Override
     public boolean applyEffectTick(LivingEntity livingEntity, int amplifier) {
-        List<Entity> list = livingEntity.level().getEntities(livingEntity, livingEntity.getBoundingBox().inflate(1.2));
+        List<Entity> targets = CQtils.getAttackTargets(livingEntity.level(), livingEntity, livingEntity.getBoundingBox().inflate(1.2), target -> CQtils.hasLineOfSight(livingEntity.level(), livingEntity.position(), target));
         var damageSource = CQSpellRegistry.SKEWER_SPELL.get().getDamageSource(livingEntity.level(), null, livingEntity);
-        if (!list.isEmpty()) {
-            for (Entity entity : list) {
-                if (entity instanceof LivingEntity target && !CQtils.isFriendlyFireBetween(livingEntity, target) && Utils.hasLineOfSight(livingEntity.level(), livingEntity.position(), target.getBoundingBox().getCenter(), true)) {
-                    float damage = (float) getDamage(target, livingEntity);
-                    //amp == spellLevel == stacks
-                    int duration = SkewerSpell.getBleedDurationTicks(amplifier);
-                    if (target.hurt(damageSource, damage)) {
-                        CQtils.addBleedStacks(livingEntity, target, amplifier, duration);
-                        livingEntity.level().playSound(null, livingEntity.blockPosition(), SoundRegistry.KEEPER_SWORD_IMPACT.get(), SoundSource.PLAYERS);
-                    }
-                    livingEntity.setDeltaMovement(0, 0, 0);
-                    livingEntity.hurtMarked = true;
-                    return false;
+        if (!targets.isEmpty()) {
+            Entity target = targets.getFirst();
+            float damage = (float) getDamage(target, livingEntity);
+            //amp == spellLevel == stacks
+            int duration = SkewerSpell.getBleedDurationTicks(amplifier);
+            if (target.hurt(damageSource, damage)) {
+                if (CQtils.getWholeEntity(target) instanceof LivingEntity living) {
+                    CQtils.addBleedStacks(livingEntity, living, amplifier, duration);
                 }
+                livingEntity.level().playSound(null, livingEntity.blockPosition(), SoundRegistry.KEEPER_SWORD_IMPACT.get(), SoundSource.PLAYERS);
             }
+            livingEntity.setDeltaMovement(0, 0, 0);
+            livingEntity.hurtMarked = true;
+            return false;
         } else if (livingEntity.onGround() && livingEntity.hasEffect(MobEffectRegistry.SKEWER) && livingEntity.getEffect(MobEffectRegistry.SKEWER).getDuration() < 15) {
             return false;
         }

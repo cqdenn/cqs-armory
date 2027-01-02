@@ -3,7 +3,6 @@ package com.example.cqsarmory.items.curios.coatings;
 import com.example.cqsarmory.utils.CQtils;
 import com.example.cqsarmory.items.curios.OnSwingCoating;
 import io.redspace.ironsspellbooks.registries.AttributeRegistry;
-import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.damage.ISSDamageTypes;
@@ -15,7 +14,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
@@ -35,17 +33,16 @@ public class FireCoating extends OnSwingCoating {
         double damage = (hitDamage * 0.25) * attacker.getAttributeValue(AttributeRegistry.FIRE_SPELL_POWER);
         Vec3 forward = attacker.getForward();
         Vec3 hitLocation = attacker.position().add(0, attacker.getBbHeight() * .3f, 0).add(forward.scale(distance));
-        var entities = level.getEntities(attacker, AABB.ofSize(hitLocation, radius * 2, radius, radius * 2));
+        var entities = level.getEntities(attacker, AABB.ofSize(hitLocation, radius * 2, radius, radius * 2), entity -> CQtils.canBeAttacked(entity)
+                && entity.position().subtract(attacker.getEyePosition()).dot(forward) >= 0
+                && entity.getBoundingBox().getCenter().subtract(attacker.getEyePosition()).dot(forward) >= 0
+                && attacker.distanceToSqr(entity) < radius * radius
+                && CQtils.hasLineOfSight(level, attacker.getEyePosition(), entity));
         var damageSource = new DamageSource(level.damageSources().damageTypes.getHolder(ISSDamageTypes.FIRE_MAGIC).get(), null, attacker);
-        for (Entity targetEntity : entities) {
-            if (targetEntity instanceof LivingEntity && targetEntity.isAlive() && attacker.isPickable() && targetEntity.position().subtract(attacker.getEyePosition()).dot(forward) >= 0 && attacker.distanceToSqr(targetEntity) < radius * radius && Utils.hasLineOfSight(level, attacker.getEyePosition(), targetEntity.getBoundingBox().getCenter(), true)) {
-                Vec3 offsetVector = targetEntity.getBoundingBox().getCenter().subtract(attacker.getEyePosition());
-                if (offsetVector.dot(forward) >= 0) {
-                    if (DamageSources.applyDamage(targetEntity,(float) damage, damageSource)) {
-                        MagicManager.spawnParticles(level, ParticleHelper.FIRE, targetEntity.getX(), targetEntity.getY() + targetEntity.getBbHeight() * .5f, targetEntity.getZ(), 30, targetEntity.getBbWidth() * .5f, targetEntity.getBbHeight() * .5f, targetEntity.getBbWidth() * .5f, .03, false);
-                        EnchantmentHelper.doPostAttackEffects((ServerLevel) level, targetEntity, damageSource);
-                    }
-                }
+        for (Entity targetEntity : CQtils.nearestPieces(entities, hitLocation)) {
+            if (DamageSources.applyDamage(targetEntity,(float) damage, damageSource)) {
+                MagicManager.spawnParticles(level, ParticleHelper.FIRE, targetEntity.getX(), targetEntity.getY() + targetEntity.getBbHeight() * .5f, targetEntity.getZ(), 30, targetEntity.getBbWidth() * .5f, targetEntity.getBbHeight() * .5f, targetEntity.getBbWidth() * .5f, .03, false);
+                EnchantmentHelper.doPostAttackEffects((ServerLevel) level, CQtils.getWholeEntity(targetEntity), damageSource);
             }
         }
         boolean mirrored = CQtils.getLastCastEquipmentSlot(attacker).equals(SkillSelectionManager.MAINHAND);

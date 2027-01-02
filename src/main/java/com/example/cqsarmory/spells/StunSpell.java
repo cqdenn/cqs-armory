@@ -8,7 +8,6 @@ import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.spells.SpellAnimations;
 import io.redspace.ironsspellbooks.spells.SpellRarity;
 import io.redspace.skillcasting.animation.AnimationHolder;
-import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.registries.SoundRegistry;
 import io.redspace.skillcasting.cast.CastContext;
 import io.redspace.skillcasting.skill.PlayableSound;
@@ -122,18 +121,14 @@ public class StunSpell extends AbstractSpell {
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
         if (!(castContext.entityOwner() instanceof LivingEntity entity)) return;
-        var entities = level.getEntities(entity, entity.getBoundingBox().inflate(2));
+        var targets = CQtils.getAttackTargets(level, entity, entity.getBoundingBox().inflate(2), target -> CQtils.hasLineOfSight(level, entity.position(), target));
         var damageSource = CQSpellRegistry.STUN_SPELL.get().getDamageSource(entity.level(), null, entity);
         ItemStack weaponItem = castContext.getCastSource().isFromSlot(EquipmentSlot.OFFHAND) ? entity.getOffhandItem() : entity.getMainHandItem();
 
-        for (Entity target : entities) {
-            if (target instanceof LivingEntity livingEntity) {
-                float damage = (float) getDamage(target, entity, weaponItem);
-                if (!CQtils.isFriendlyFireBetween(entity, target) && !livingEntity.isSpectator() && Utils.hasLineOfSight(level, entity.position(), livingEntity.getBoundingBox().getCenter(), true)) {
-                    if (target.hurt(damageSource, damage)) {
-                        livingEntity.addEffect(new MobEffectInstance(MobEffectRegistry.STUNNED, getDurationTicks(castContext.getSkillLevel()), 100, false, false, true));
-                    }
-                }
+        for (Entity target : targets) {
+            float damage = (float) getDamage(target, entity, weaponItem);
+            if (target.hurt(damageSource, damage) && CQtils.getWholeEntity(target) instanceof LivingEntity living) {
+                living.addEffect(new MobEffectInstance(MobEffectRegistry.STUNNED, getDurationTicks(castContext.getSkillLevel()), 100, false, false, true));
             }
         }
 

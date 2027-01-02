@@ -1,5 +1,6 @@
 package com.example.cqsarmory.items.weapons;
 
+import com.example.cqsarmory.utils.CQtils;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import net.minecraft.core.particles.ParticleTypes;
@@ -27,7 +28,7 @@ public class SoulSuckerItem extends Item {
         var proj = livingEntity.getForward().scale(6);
         DamageSource genericDamage = level.damageSources().indirectMagic(livingEntity, livingEntity);
         var entities = level.getEntities(livingEntity, livingEntity.getBoundingBox().expandTowards(proj), entity -> {
-            return Utils.checkEntityIntersecting(entity, livingEntity.getEyePosition(), (livingEntity.getEyePosition().add(proj)), 0.15f).getType() == HitResult.Type.ENTITY;
+            return CQtils.canBeAttacked(entity) && Utils.checkEntityIntersecting(entity, livingEntity.getEyePosition(), (livingEntity.getEyePosition().add(proj)), 0.15f).getType() == HitResult.Type.ENTITY;
         });
         if (remainingUseDuration % 5 == 0) {
             if (livingEntity instanceof ServerPlayer serverplayer) {
@@ -38,9 +39,9 @@ public class SoulSuckerItem extends Item {
                 MagicManager.spawnParticles(serverlevel, ParticleTypes.POOF, ((livingEntity.getForward().x()) * 5) + livingEntity.getEyePosition().x(), ((livingEntity.getForward().y()) * 5) + livingEntity.getEyePosition().y(), ((livingEntity.getForward().z()) * 5) + livingEntity.getEyePosition().z(), 3, 0, 0, 0, 1, false);
             }        }
         if (entities.size() > 0) {
-            for (Entity Bob : entities) {
+            for (Entity Bob : CQtils.nearestPieces(entities, livingEntity.getEyePosition())) {
                 if (remainingUseDuration % 5 == 0) {
-                    Bob.push(livingEntity.getLookAngle().scale(-0.25).subtract(0, 0, 0));
+                    CQtils.getWholeEntity(Bob).push(livingEntity.getLookAngle().scale(-0.25).subtract(0, 0, 0));
                     Bob.hurt(genericDamage, 10.0f);
 
 

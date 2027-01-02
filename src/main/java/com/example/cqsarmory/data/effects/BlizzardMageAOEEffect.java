@@ -38,15 +38,15 @@ public class BlizzardMageAOEEffect extends NonCurableEffect {
         Level level = livingEntity.level();
         float damage = (float) (2 * livingEntity.getAttributeValue(AttributeRegistry.SPELL_POWER) * livingEntity.getAttributeValue(AttributeRegistry.ICE_SPELL_POWER));
         Vec3 from = livingEntity.position().add(0, 1, 0);
-        var entities = level.getEntities(livingEntity, new AABB(from, from).inflate(radius, 1, radius), (targeted) -> !CQtils.isFriendlyFireBetween(livingEntity, targeted));
+        var targets = CQtils.getAttackTargets(level, livingEntity, new AABB(from, from).inflate(radius, 1, radius));
 
         if (livingEntity.level().getGameTime() % 10 == 0) {
             level.playSound(null, livingEntity.blockPosition(), SoundEvents.ELYTRA_FLYING, livingEntity.getSoundSource(), 0.2f, 2f);
-            for (Entity entity : entities) {
-                if (entity instanceof LivingEntity target) {
-                    target.hurt(new DamageSource(livingEntity.damageSources().damageTypes.getHolder(DamageTypes.BLIZZARD_MAGE_AOE).get(), null, livingEntity), damage);
-                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 11, 1, false, false, true)); //40% slow
-                    Utils.addFreezeTicks(target, 30);
+            for (Entity target : targets) {
+                target.hurt(new DamageSource(livingEntity.damageSources().damageTypes.getHolder(DamageTypes.BLIZZARD_MAGE_AOE).get(), null, livingEntity), damage);
+                if (CQtils.getWholeEntity(target) instanceof LivingEntity living) {
+                    living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 11, 1, false, false, true)); //40% slow
+                    Utils.addFreezeTicks(living, 30);
                 }
             }
         }

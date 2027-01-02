@@ -1,5 +1,8 @@
 package com.example.cqsarmory.utils;
 
+import net.neoforged.neoforge.entity.PartEntity;
+import io.redspace.ironsspellbooks.entity.spells.ice_tomb.IceTombEntity;
+import io.redspace.ironsspellbooks.entity.mobs.frozen_humanoid.FrozenHumanoid;
 import com.example.cqsarmory.config.ServerConfigs;
 import com.example.cqsarmory.data.AbilityData;
 import com.example.cqsarmory.data.DamageData;
@@ -40,6 +43,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
@@ -52,7 +56,12 @@ import top.theillusivec4.curios.api.SlotResult;
 import top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
 
 public class CQtils {
 
@@ -123,13 +132,9 @@ public class CQtils {
             float radius = 1.5f;
             float dmg = (float) player.getAttributeValue(com.example.cqsarmory.registry.AttributeRegistry.MAX_MOMENTUM);
             DamageSource damageSource = player.level().damageSources().explosion(null, player); //swapped because game bad
-            var entities = player.level().getEntities(player, new AABB(pos, pos).inflate(radius, radius, radius), (targeted) -> !CQtils.isFriendlyFireBetween(player, targeted) || targeted instanceof MomentumOrb);
-            for (Entity target : entities) {
-                if (Utils.hasLineOfSight(player.level(), pos, target.getBoundingBox().getCenter(), true)) {
-                    if (target instanceof LivingEntity || target instanceof MomentumOrb) {
-                        target.hurt(damageSource, dmg);//dmg tbd, maybe scale with something? idk // update: scales with momentum this might be op idk but it sucked before
-                    }
-                }
+            var targets = getAttackTargets(player.level(), player, new AABB(pos, pos).inflate(radius, radius, radius), target -> hasLineOfSight(player.level(), pos, target));
+            for (Entity target : targets) {
+                target.hurt(damageSource, dmg);//dmg tbd, maybe scale with something? idk // update: scales with momentum this might be op idk but it sucked before
             }
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new FieryExplosionParticlesPacket(pos, radius));
             player.level().playSound(null, pos.x, pos.y, pos.z, SoundEvents.DRAGON_FIREBALL_EXPLODE, player.getSoundSource(), 0.7f, 1f);
@@ -171,7 +176,7 @@ public class CQtils {
         DamageSource damageSource = new DamageSource(level.damageSources().damageTypes.getHolder(DamageTypes.MAGE_AOE).get(), directEntity, owner);
         //float damage = (float) livingEntity.getAttributeValue(AttributeRegistry.MAX_MANA) / 40; //2.5% of max mana
         float damage = (float) (baseDamage * owner.getAttributeValue(AttributeRegistry.SPELL_POWER));
-        var entities = level.getEntities(owner, new AABB(from, from).inflate(radius, 1, radius), (targeted) -> !CQtils.isFriendlyFireBetween(owner, targeted) && Utils.hasLineOfSight(level, from, targeted.position(), true));
+        var targets = getAttackTargets(level, owner, new AABB(from, from).inflate(radius, 1, radius), target -> hasLineOfSight(level, from, target));
 
         if (!owner.level().isClientSide) {
             genericMageAOEParticlesServer(owner.level(), radius, center, from);
@@ -183,12 +188,9 @@ public class CQtils {
             level.addParticle(new BlastwaveParticleOptions(center, radius * 0.98f), x, y + .135f, z, 0, 0, 0);
         }
 
-        for (Entity target : entities) {
-            if (target instanceof LivingEntity) {
-                target.hurt(damageSource, damage);
-            }
+        for (Entity target : targets) {
+            target.hurt(damageSource, damage);
         }
-        entities.clear();
     }
 
     public static int getDefaultManaSpent(LivingEntity living) {
@@ -296,7 +298,52 @@ public class CQtils {
     }
 
     public static boolean isFriendlyFireBetween(@Nullable Entity attacker, @Nullable Entity target) {
+        // ice is there to be broken, also by its owner
+        if (target instanceof FrozenHumanoid) {
+            return false;
+        }
+        if (target instanceof IceTombEntity && target.getFirstPassenger() != null) {
+            return isFriendlyFireBetween(attacker, target.getFirstPassenger());
+        }
         return target != null && Allyship.allyshipBetween(attacker, target) == Allyship.FRIEND;
+    }
+
+    public static Entity getWholeEntity(Entity entity) {
+        return entity instanceof PartEntity<?> part ? part.getParent() : entity;
+    }
+
+    public static boolean canBeAttacked(Entity entity) {
+        // breaking an ice tomb already hurts the entity inside
+        return entity.isAttackable() && Utils.canHitWithRaycast(entity) && !(entity.getVehicle() instanceof IceTombEntity);
+    }
+
+    public static List<Entity> getAttackTargets(Level level, @Nullable Entity attacker, AABB area) {
+        return getAttackTargets(level, attacker, area, target -> true);
+    }
+
+    public static List<Entity> getAttackTargets(Level level, @Nullable Entity attacker, AABB area, Predicate<Entity> filter) {
+        return nearestPieces(level.getEntities(attacker, area, entity -> canBeAttacked(entity) && !isFriendlyFireBetween(attacker, getWholeEntity(entity)) && filter.test(entity)), area.getCenter());
+    }
+
+    /**
+     * Keeps one piece of each multipart entity, so that an attack hits it once.
+     */
+    public static List<Entity> nearestPieces(Collection<Entity> entities, Vec3 center) {
+        Set<Entity> wholeEntities = new HashSet<>();
+        return entities.stream()
+                .sorted(Comparator.comparingDouble(entity -> entity.distanceToSqr(center)))
+                .filter(entity -> wholeEntities.add(getWholeEntity(entity)))
+                .toList();
+    }
+
+    /**
+     * Unlike {@link Utils#hasLineOfSight}, a solid target does not block the view of itself.
+     */
+    public static boolean hasLineOfSight(Level level, Vec3 start, Entity target) {
+        Vec3 end = target.getBoundingBox().getCenter();
+        boolean blockedByEntity = level.getEntities((Entity) null, new AABB(start, end), entity -> entity.canBeCollidedWith() && entity.canBeHitByProjectile() && getWholeEntity(entity) != getWholeEntity(target))
+                .stream().anyMatch(entity -> Utils.checkEntityIntersecting(entity, start, end, 0).getType() != HitResult.Type.MISS);
+        return !blockedByEntity && Utils.hasLineOfSight(level, start, end, false);
     }
 
     /*private static Map<AbstractSpell, Supplier<SchoolType>> buildSchoolMap() {

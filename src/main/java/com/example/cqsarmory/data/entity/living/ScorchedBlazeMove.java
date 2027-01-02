@@ -1,8 +1,8 @@
 package com.example.cqsarmory.data.entity.living;
 
+import com.example.cqsarmory.utils.CQtils;
 import io.redspace.ironsspellbooks.entity.spells.magma_ball.FireField;
-import io.redspace.skillcasting.relation.Allyship;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -20,7 +20,7 @@ public abstract class ScorchedBlazeMove implements ScorchedBlazeAttack {
     private static final int MAX_HEIGHT_ABOVE_FIRE = 6;
 
     protected final ScorchedBlaze blaze;
-    private final Set<LivingEntity> touched = new HashSet<>();
+    private final Set<Entity> touched = new HashSet<>();
 
     protected ScorchedBlazeMove(ScorchedBlaze blaze) {
         this.blaze = blaze;
@@ -33,9 +33,8 @@ public abstract class ScorchedBlazeMove implements ScorchedBlazeAttack {
     }
 
     protected void hurtTouched(float damage) {
-        for (LivingEntity victim : this.blaze.level().getEntitiesOfClass(LivingEntity.class, this.blaze.getBoundingBox(),
-                entity -> entity != this.blaze && Allyship.canHurt(this.blaze, entity))) {
-            if (this.touched.add(victim)) {
+        for (Entity victim : CQtils.getAttackTargets(this.blaze.level(), this.blaze, this.blaze.getBoundingBox())) {
+            if (this.touched.add(CQtils.getWholeEntity(victim))) {
                 victim.hurt(this.blaze.damageSources().mobAttack(this.blaze), damage);
             }
         }

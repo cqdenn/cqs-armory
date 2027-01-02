@@ -1,11 +1,11 @@
 package com.example.cqsarmory.data.entity.ability;
 
+import com.example.cqsarmory.utils.CQtils;
 import com.example.cqsarmory.data.AbilityData;
 import com.example.cqsarmory.registry.DamageTypes;
 import com.example.cqsarmory.registry.EntityRegistry;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.damage.DamageSources;
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -18,7 +18,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.FireworkExplosion;
@@ -38,7 +37,6 @@ public class FireworkProjectile extends AbilityArrow {
     private static final EntityDataAccessor<ItemStack> DATA_ID_FIREWORKS_ITEM = SynchedEntityData.defineId(
             FireworkProjectile.class, EntityDataSerializers.ITEM_STACK
     );
-    private IntOpenHashSet piercingIgnoreEntityIds;
 
     public FireworkProjectile(Level level, ItemStack stack, Entity shooter, double x, double y, double z, boolean shotAtAngle, float damage) {
         super(EntityRegistry.FIREWORK_PROJECTILE.get(), level);
@@ -83,16 +81,9 @@ public class FireworkProjectile extends AbilityArrow {
         return false;
     }
 
-    public void resetCustomPierce() {
-        if (this.piercingIgnoreEntityIds != null) {
-            this.piercingIgnoreEntityIds.clear();
-        }
-    }
-
     @Override
     public void tick() {
         resetPiercedEntities();
-        resetCustomPierce();
         super.tick();
         /*if (!this.isShotAtAngle()) {
             double d2 = this.horizontalCollision ? 1.0 : 1.15;
@@ -136,11 +127,6 @@ public class FireworkProjectile extends AbilityArrow {
     }
 
     @Override
-    protected boolean canHitEntity(Entity target) {
-        return super.canHitEntity(target) && (this.piercingIgnoreEntityIds == null || !this.piercingIgnoreEntityIds.contains(target.getId()));
-    }
-
-    @Override
     protected void onHitEntity(EntityHitResult result) {
         //super.onHitEntity(result);
         if (this.canHitEntity(result.getEntity())) {
@@ -153,18 +139,7 @@ public class FireworkProjectile extends AbilityArrow {
             if (!this.level().isClientSide) {
                 this.explode(result.getLocation());
             }
-            if (this.getPierceLevel() > 0) {
-                if (this.piercingIgnoreEntityIds == null) {
-                    this.piercingIgnoreEntityIds = new IntOpenHashSet(5);
-                }
-
-                if (this.piercingIgnoreEntityIds.size() >= this.getPierceLevel() + 1) {
-                    this.discard();
-                    return;
-                }
-
-                this.piercingIgnoreEntityIds.add(result.getEntity().getId());
-            } else {
+            if (this.getPierceLevel() <= 0 || this.piercedEntities.size() >= this.getPierceLevel() + 1) {
                 discard();
             }
         }
@@ -215,26 +190,15 @@ public class FireworkProjectile extends AbilityArrow {
     private void dealExplosionDamage(Vec3 hitPos) {
         Level level = this.level();
         double explosionRadius = 2;
-        int hits = 0;
-        for (LivingEntity livingentity : level.getEntitiesOfClass(LivingEntity.class, new AABB(hitPos.subtract(explosionRadius, explosionRadius, explosionRadius), hitPos.add(explosionRadius, explosionRadius, explosionRadius)))) {
-            float damage = (float) getDamage(livingentity);
-            if (livingentity.isAlive() && Utils.hasLineOfSight(level, hitPos, livingentity.getBoundingBox().getCenter(), true) && canHitEntity(livingentity)) {
-                DamageSources.applyDamage(livingentity, damage, new DamageSource(damageSources().damageTypes.getHolder(DamageTypes.FIREWORK_PROJECTILE).get(), this, this.getOwner()));
-                hits++;
-            }
+        var targets = CQtils.getAttackTargets(level, getOwner(), new AABB(hitPos, hitPos).inflate(explosionRadius), target -> canHitEntity(target) && CQtils.hasLineOfSight(level, hitPos, target));
+        for (Entity target : targets) {
+            DamageSources.applyDamage(target, (float) getDamage(target), new DamageSource(damageSources().damageTypes.getHolder(DamageTypes.FIREWORK_PROJECTILE).get(), this, this.getOwner()));
         }
 
-        if (hits == 0) {
+        if (targets.isEmpty()) {
             if (getOwner() != null) {
                 AbilityData.get(getOwner()).huntersMarkConsecutiveArrowsHit = 0;
             }
         }
-
-        /*for (MomentumOrb orb : level.getEntitiesOfClass(MomentumOrb.class, new AABB(hitPos.subtract(explosionRadius, explosionRadius, explosionRadius), hitPos.add(explosionRadius, explosionRadius, explosionRadius)))) {
-            float damage = (float) getDamage(orb);
-            if (Utils.hasLineOfSight(level, hitPos, orb.getBoundingBox().getCenter(), true)) {
-                DamageSources.applyDamage(orb, damage, new DamageSource(damageSources().damageTypes.getHolder(DamageTypes.FIREWORK_PROJECTILE).get(), this, this.getOwner()));
-            }
-        }*/
     }
 }

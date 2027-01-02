@@ -2,7 +2,6 @@ package com.example.cqsarmory.data.entity.ability;
 
 import com.example.cqsarmory.registry.DamageTypes;
 import com.example.cqsarmory.registry.EntityRegistry;
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -17,13 +16,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.entity.PartEntity;
 
 public class ThrownItemProjectile extends AbilityArrow {
     private static final EntityDataAccessor<ItemStack> DATA_ITEM = SynchedEntityData.defineId(ThrownItemProjectile.class, EntityDataSerializers.ITEM_STACK);
     private double gravity;
     private double speed;
-    private IntOpenHashSet piercingIgnoreEntityIds;
 
     public ThrownItemProjectile(EntityType<? extends AbilityArrow> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
@@ -111,11 +108,6 @@ public class ThrownItemProjectile extends AbilityArrow {
         }
     }
 
-    @Override
-    protected boolean canHitEntity(Entity target) {
-        return super.canHitEntity(target) && (this.piercingIgnoreEntityIds == null || !this.piercingIgnoreEntityIds.contains(target.getId()));
-    }
-
     public double getDamage(Entity target) {
         double damage = this.getBaseDamage();
         if (this.level() instanceof ServerLevel serverLevel && target != null) {
@@ -128,7 +120,6 @@ public class ThrownItemProjectile extends AbilityArrow {
     @Override
     protected void onHitEntity(EntityHitResult result) {
         var target = result.getEntity();
-        if (target instanceof PartEntity<?> part) target = part.getParent();
         double damage = getDamage(target);
         var damageType = damageSources().damageTypes.getHolder(DamageTypes.THROWN_ITEM).get();
 
@@ -142,18 +133,7 @@ public class ThrownItemProjectile extends AbilityArrow {
             if (!this.level().isClientSide) {
                 target.hurt(new DamageSource(damageType, this, getOwner()), (float) damage);
             }
-            if (this.getPierceLevel() > 0) {
-                if (this.piercingIgnoreEntityIds == null) {
-                    this.piercingIgnoreEntityIds = new IntOpenHashSet(5);
-                }
-
-                if (this.piercingIgnoreEntityIds.size() >= this.getPierceLevel() + 1) {
-                    this.discard();
-                    return;
-                }
-
-                this.piercingIgnoreEntityIds.add(result.getEntity().getId());
-            } else {
+            if (this.getPierceLevel() <= 0 || this.piercedEntities.size() >= this.getPierceLevel() + 1) {
                 discard();
             }
         }

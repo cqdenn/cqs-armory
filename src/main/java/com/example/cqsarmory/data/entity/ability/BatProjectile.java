@@ -8,7 +8,6 @@ import com.example.cqsarmory.utils.CQtils;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.skillcasting.util.RaycastBuilder;
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -31,14 +30,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.*;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.entity.PartEntity;
 import org.jetbrains.annotations.NotNull;
 
 public class BatProjectile extends AbilityArrow/* implements IMagicSummon */{
 
     public final AnimationState flyAnimationState = new AnimationState();
     public final AnimationState restAnimationState = new AnimationState();
-    private IntOpenHashSet piercingIgnoreEntityIds;
     private int numPierced;
     private float damage;
     private int life;
@@ -85,8 +82,7 @@ public class BatProjectile extends AbilityArrow/* implements IMagicSummon */{
 
     public void bite(Entity entity) {
         float damage = (float) getDamage(entity);
-        if (entity instanceof PartEntity<?> part) entity = part.getParent();
-        if (entity instanceof LivingEntity target && getOwner() instanceof LivingEntity attacker) {
+        if (CQtils.getWholeEntity(entity) instanceof LivingEntity target && getOwner() instanceof LivingEntity attacker) {
             CQtils.addBleedStacks(attacker, target, 1, 60);
         }
         entity.hurt(new DamageSource(damageSources().damageTypes.getHolder(DamageTypes.BAT_PROJECTILE).get(), this, getOwner()), damage);
@@ -95,7 +91,7 @@ public class BatProjectile extends AbilityArrow/* implements IMagicSummon */{
 
     @Override
     protected boolean canHitEntity(Entity target) {
-        return super.canHitEntity(target) && target != this.getOwner() && (this.piercingIgnoreEntityIds == null || !this.piercingIgnoreEntityIds.contains(target.getId()));
+        return super.canHitEntity(target) && target != this.getOwner();
     }
 
     @Override
@@ -118,17 +114,12 @@ public class BatProjectile extends AbilityArrow/* implements IMagicSummon */{
                 this.bite(entity);
             }
             if (this.getPierceLevel() > 0) {
-                if (this.piercingIgnoreEntityIds == null) {
-                    this.piercingIgnoreEntityIds = new IntOpenHashSet(5);
-                }
-
-                if (this.piercingIgnoreEntityIds.size() >= this.getPierceLevel() + 1 || this.numPierced >= this.getPierceLevel()) {
+                if (this.piercedEntities.size() >= this.getPierceLevel() + 1 || this.numPierced >= this.getPierceLevel()) {
                     removeBat();
                     if (!level().isClientSide) MagicManager.spawnParticles(level(), ParticleTypes.POOF, this.getX(), this.getY(), this.getZ(), 1, 0, 0, 0, 0, false);
                     return;
                 }
 
-                this.piercingIgnoreEntityIds.add(entity.getId());
                 this.numPierced++;
             } else {
                 removeBat();
@@ -209,11 +200,11 @@ public class BatProjectile extends AbilityArrow/* implements IMagicSummon */{
 
         this.setupAnimationStates();
 
-        if (this.life % 20 == 0 && this.piercingIgnoreEntityIds != null) {
-            this.piercingIgnoreEntityIds.clear();
+        this.life++;
+        if (this.life % 20 == 0) {
+            resetPiercedEntities();
         }
 
-        this.life++;
         if (!level().isClientSide && this.life > this.lifetime) {
             MagicManager.spawnParticles(level(), ParticleTypes.POOF, this.getX(), this.getY(), this.getZ(), 1, 0, 0, 0, 0, false);
             removeBat();

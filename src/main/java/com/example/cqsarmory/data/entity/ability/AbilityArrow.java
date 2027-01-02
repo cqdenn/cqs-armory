@@ -26,10 +26,14 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import com.example.cqsarmory.utils.CQtils;
 
+import java.util.HashSet;
+import java.util.Set;
+
 public class AbilityArrow extends AbstractArrow {
     private static final EntityDataAccessor<Float> ID_SCALE = SynchedEntityData.defineId(AbilityArrow.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> ID_IGNORE_BLOCKS = SynchedEntityData.defineId(AbilityArrow.class, EntityDataSerializers.BOOLEAN);
     boolean shotFromAbility;
+    protected final Set<Entity> piercedEntities = new HashSet<>();
 
     public AbilityArrow(EntityType<? extends AbstractArrow> entityType, Level level) {
         super(entityType, level);
@@ -153,7 +157,7 @@ public class AbilityArrow extends AbstractArrow {
 
     @Override
     protected boolean canHitEntity(Entity target) {
-        return super.canHitEntity(target) && !CQtils.isFriendlyFireBetween(getOwner(), target);
+        return super.canHitEntity(target) && !piercedEntities.contains(CQtils.getWholeEntity(target)) && !CQtils.isFriendlyFireBetween(getOwner(), target);
     }
 
     @Override
@@ -167,6 +171,15 @@ public class AbilityArrow extends AbstractArrow {
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
+        if (getPierceLevel() > 0 && result instanceof EntityHitResult entityHitResult) {
+            piercedEntities.add(CQtils.getWholeEntity(entityHitResult.getEntity()));
+        }
+    }
+
+    @Override
+    public void resetPiercedEntities() {
+        super.resetPiercedEntities();
+        piercedEntities.clear();
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.example.cqsarmory.items.weapons;
 
+import com.example.cqsarmory.utils.CQtils;
 import com.example.cqsarmory.data.AbilityData;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
@@ -72,7 +73,7 @@ public class CosmicArkItem extends SwordItem {
                 Vec3 end = new Vec3(teleLoc(level, player, 7f).getX(), teleLoc(level, player, 7f).getY(), teleLoc(level, player, 7f).getZ());
                 //AABB range = player.getBoundingBox().expandTowards(end).inflate(1, 2, 1);
                 AABB test = new AABB(start, end).inflate(2);
-                List<? extends Entity> entities = player.level().getEntities(player, test);
+                List<Entity> entities = CQtils.nearestPieces(player.level().getEntities(player, test, CQtils::canBeAttacked), test.getCenter());
                 player.teleportTo(teleLoc(level, player, 7f).getX(), teleLoc(level, player, 7f).getY() + 1, teleLoc(level, player, 7f).getZ());
                 for (int i = 0; i <= 70; i++) {
                     MagicManager.spawnParticles(level, ParticleHelper.UNSTABLE_ENDER, startParticles.x + (player.getForward().x * (0.1 * i)), startParticles.y + (player.getForward().y * (0.1 * i)), startParticles.z + (player.getForward().z * (0.1 * i)), 3, 0, 0, 0, 0, false);
@@ -80,11 +81,10 @@ public class CosmicArkItem extends SwordItem {
                 level.playSound(null, player.blockPosition(), SoundRegistry.ABYSSAL_TELEPORT.get(), SoundSource.MASTER, 0.5f, 1f);
                 for (Entity target : entities) {
                     target.hurt(genericDamage, (float) (player.getAttribute(Attributes.ATTACK_DAMAGE).getValue() * 2));
-                    if (player.killedEntity(serverLevel, (LivingEntity) target)) {
+                    if (CQtils.getWholeEntity(target) instanceof LivingEntity living && player.killedEntity(serverLevel, living)) {
                         refresh(player);
                     }
                 }
-                entities.clear();
 
             } else {
                 level.playSound(null, player.blockPosition(), SoundEvents.UI_STONECUTTER_TAKE_RESULT, SoundSource.MASTER, 0.5f, 0.8f);

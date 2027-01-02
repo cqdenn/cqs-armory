@@ -7,6 +7,7 @@ import io.redspace.ironsspellbooks.util.Utils;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -26,10 +27,11 @@ public class HellfireMageAOEEffect extends NonCurableEffect {
         float damage = (float) (15 * livingEntity.getAttributeValue(AttributeRegistry.SPELL_POWER) * livingEntity.getAttributeValue(AttributeRegistry.FIRE_SPELL_POWER));
         int total = 6;
         float height = 8;
-        var entities = livingEntity.level().getEntitiesOfClass(LivingEntity.class, new AABB(livingEntity.position(), livingEntity.position()).inflate(radius, radius*2, radius));
+        var targets = CQtils.getAttackTargets(level, livingEntity, new AABB(livingEntity.position(), livingEntity.position()).inflate(radius, radius*2, radius));
 
-        for (LivingEntity target : entities) {
-            if (!CQtils.isFriendlyFireBetween(livingEntity, target) && !livingEntity.isSpectator() && DamageData.get(target).hellfireAOETargetingDelay <= 0) {
+        for (Entity target : targets) {
+            DamageData damageData = DamageData.get(CQtils.getWholeEntity(target));
+            if (damageData.hellfireAOETargetingDelay <= 0) {
                 var targetX = target.position().x;
                 var targetY = target.position().y + height;
                 var targetZ = target.position().z;
@@ -42,9 +44,9 @@ public class HellfireMageAOEEffect extends NonCurableEffect {
                 level.addFreshEntity(fireball);
                 level.playSound(null, targetX, targetY, targetZ, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.2f, 1);
                 total -= 1;
-                DamageData.get(target).hellfireAOETargetingDelay = 3;//1/4 of the effect ticks
-            } else if (DamageData.get(target).hellfireAOETargetingDelay > 0) {
-                DamageData.get(target).hellfireAOETargetingDelay--;
+                damageData.hellfireAOETargetingDelay = 3;//1/4 of the effect ticks
+            } else {
+                damageData.hellfireAOETargetingDelay--;
             }
         }
 

@@ -52,21 +52,17 @@ public class LeapEffect extends NonCurableEffect {
             aoeEntity.setSlownessAmplifier(1);
             livingEntity.level().addFreshEntity(aoeEntity);
 
-            List<Entity> entities = livingEntity.level().getEntities(livingEntity, livingEntity.getBoundingBox().inflate(LeapSpell.RADIUS));
+            List<Entity> targets = CQtils.getAttackTargets(livingEntity.level(), livingEntity, livingEntity.getBoundingBox().inflate(LeapSpell.RADIUS));
             var damageSource = CQSpellRegistry.LEAP_SPELL.get().getDamageSource(livingEntity.level(), null, livingEntity);
 
-            for (Entity target : entities) {
-                if (target instanceof LivingEntity) {
-                    if (!CQtils.isFriendlyFireBetween(livingEntity, target)) {
-                        float damage = (float) getDamage(target, livingEntity);
-                        if (target.hurt(damageSource, damage)) {
-                            if (livingEntity instanceof Player && !livingEntity.level().isClientSide) {
-                                float newRageTest = (AbilityData.get(livingEntity).getRage() + LeapSpell.RAGE_PER_HIT);
-                                float newRage = newRageTest < livingEntity.getAttribute(AttributeRegistry.MAX_RAGE).getValue() ? newRageTest : (float) livingEntity.getAttribute(AttributeRegistry.MAX_RAGE).getValue();
-                                AbilityData.get(livingEntity).setRage(newRage);
-                                PacketDistributor.sendToPlayer((ServerPlayer) livingEntity, new SyncRagePacket((int) newRage));
-                            }
-                        }
+            for (Entity target : targets) {
+                float damage = (float) getDamage(target, livingEntity);
+                if (target.hurt(damageSource, damage)) {
+                    if (CQtils.getWholeEntity(target) instanceof LivingEntity && livingEntity instanceof Player && !livingEntity.level().isClientSide) {
+                        float newRageTest = (AbilityData.get(livingEntity).getRage() + LeapSpell.RAGE_PER_HIT);
+                        float newRage = newRageTest < livingEntity.getAttribute(AttributeRegistry.MAX_RAGE).getValue() ? newRageTest : (float) livingEntity.getAttribute(AttributeRegistry.MAX_RAGE).getValue();
+                        AbilityData.get(livingEntity).setRage(newRage);
+                        PacketDistributor.sendToPlayer((ServerPlayer) livingEntity, new SyncRagePacket((int) newRage));
                     }
                 }
             }

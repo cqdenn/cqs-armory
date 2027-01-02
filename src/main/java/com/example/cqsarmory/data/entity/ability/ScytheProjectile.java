@@ -1,5 +1,6 @@
 package com.example.cqsarmory.data.entity.ability;
 
+import com.example.cqsarmory.utils.CQtils;
 import com.example.cqsarmory.data.DamageData;
 import com.example.cqsarmory.registry.DamageTypes;
 import com.example.cqsarmory.registry.EntityDataAttachmentRegistry;
@@ -85,13 +86,8 @@ public class ScytheProjectile extends AbilityArrow {
         if (lifetime >= 15) {
             discard();
         }
-        var entities = level().getEntitiesOfClass(Entity.class, this.getBoundingBox().inflate(0.1));
-        if (!entities.isEmpty()) {
-            for (Entity target : entities) {
-                if (canHitEntity(target)) {
-                    customHit(new EntityHitResult(target));
-                }
-            }
+        for (Entity target : CQtils.nearestPieces(level().getEntities(this, this.getBoundingBox().inflate(0.1), this::canHitEntity), this.position())) {
+            customHit(new EntityHitResult(target));
         }
     }
 
@@ -147,17 +143,18 @@ public class ScytheProjectile extends AbilityArrow {
 
     protected void customHit(EntityHitResult result) {
         var target = result.getEntity();
-        if (target instanceof PartEntity<?> part) target = part.getParent();
         double damage = getDamage(target);
         var damageType = damageSources().damageTypes.getHolder(DamageTypes.MELEE_SKILL).get();
 
         if (this.canHitEntity(result.getEntity())) {
             if (!this.level().isClientSide) {
                 if (target.hurt(new DamageSource(damageType, this, getOwner()), (float) damage) && getOwner() != null) {
-                    DamageData.get(target).hookedByLocation = getOwner().position().add(0, 1, 0);
-                    DamageData.get(target).hookedBy = getOwner();
-                    DamageData.get(target).hookedTimestamp = target.level().getGameTime();
-                    target.syncData(EntityDataAttachmentRegistry.DAMAGE_DATA);
+                    Entity wholeEntity = CQtils.getWholeEntity(target);
+                    DamageData damageData = DamageData.get(wholeEntity);
+                    damageData.hookedByLocation = getOwner().position().add(0, 1, 0);
+                    damageData.hookedBy = getOwner();
+                    damageData.hookedTimestamp = level().getGameTime();
+                    wholeEntity.syncData(EntityDataAttachmentRegistry.DAMAGE_DATA);
                 }
             }
             discard();

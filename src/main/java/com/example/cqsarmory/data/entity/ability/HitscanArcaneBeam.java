@@ -9,7 +9,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
@@ -127,8 +126,8 @@ public class HitscanArcaneBeam extends AbilityArrow  implements IEntityWithCompl
         hurtTarget(result.getEntity());
         if (this.getPierceLevel() > 0) {
             for (int i = 1; i<=Math.min(getPierceLevel(), this.raycast.size() - 1); i++) {
-                if (this.raycast.get(i).getType() == HitResult.Type.ENTITY && ((EntityHitResult) this.raycast.get(i)).getEntity() instanceof LivingEntity target && this.canHitEntity(target)) {
-                    hurtTarget(target);
+                if (this.raycast.get(i) instanceof EntityHitResult pierced && this.canHitEntity(pierced.getEntity())) {
+                    hurtTarget(pierced.getEntity());
                 }
             }
         }

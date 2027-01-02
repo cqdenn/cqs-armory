@@ -44,7 +44,7 @@ public class GenericMageAOE extends AoeEntity {
             var z = this.position().z;
             Level level = this.level();
             DamageSource damageSource = new DamageSource(damageSources().damageTypes.getHolder(DamageTypes.MAGIC).get(), this, getOwner());
-            var entities = level.getEntities(this, new AABB(this.position(), this.position()).inflate(radius, radius, radius), (targeted) -> !CQtils.isFriendlyFireBetween(getOwner(), targeted));
+            var targets = CQtils.getAttackTargets(level, getOwner(), new AABB(this.position(), this.position()).inflate(radius, radius, radius));
             if (level.getGameTime() % 20 == 0) {
 
                 level.addParticle(new BlastwaveParticleOptions(center, radius), x, y + .165f, z, 0, 0, 0);
@@ -52,12 +52,9 @@ public class GenericMageAOE extends AoeEntity {
                 level.addParticle( new BlastwaveParticleOptions(center, radius * 1.02f), x, y + .135f, z, 0, 0, 0);
                 level.addParticle( new BlastwaveParticleOptions(center, radius * 0.98f), x, y + .135f, z, 0, 0, 0);
 
-                for (Entity target : entities) {
-                    if (target instanceof LivingEntity) {
-                        target.hurt(damageSource, damage);
-                    }
+                for (Entity target : targets) {
+                    target.hurt(damageSource, damage);
                 }
-                entities.clear();
             }
         }else if (tickCount > waitTime) {
             discard();

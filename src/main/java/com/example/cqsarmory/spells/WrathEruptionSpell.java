@@ -7,7 +7,6 @@ import com.example.cqsarmory.registry.CQSchoolRegistry;
 import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.spells.SpellRarity;
-import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.network.particles.FieryExplosionParticlesPacket;
 import io.redspace.skillcasting.cast.CastContext;
 import io.redspace.skillcasting.skill.PlayableSound;
@@ -88,7 +87,7 @@ public class WrathEruptionSpell extends AbstractSpell {
     public void onCast(ServerLevel level, CastContext castContext) {
         Entity entity = castContext.entityOwner();
         int radius = 4;
-        var entities = level.getEntitiesOfClass(LivingEntity.class, entity.getBoundingBox().inflate(radius));
+        var targets = CQtils.getAttackTargets(level, entity, entity.getBoundingBox().inflate(radius), target -> CQtils.hasLineOfSight(level, entity.position(), target));
         float damage = 5 + 3 * AbilityData.get(entity).getRage();
         DamageSource damageSource = level.damageSources().explosion(null, entity); //swapped because game bad
         if (entity instanceof ServerPlayer serverPlayer) {
@@ -98,10 +97,8 @@ public class WrathEruptionSpell extends AbstractSpell {
         }
 
 
-        for (LivingEntity target : entities) {
-            if (target != entity && !CQtils.isFriendlyFireBetween(entity, target) && !target.isSpectator() && Utils.hasLineOfSight(level, entity.position(), target.getBoundingBox().getCenter(), true)) {
-                target.hurt(damageSource, damage);
-            }
+        for (Entity target : targets) {
+            target.hurt(damageSource, damage);
         }
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, new FieryExplosionParticlesPacket(entity.position(), radius));
     }

@@ -75,11 +75,10 @@ public class LightningRodEntity extends Entity implements GeoEntity {
             return false;
         float radius = this.radius;
         if (source.getEntity() instanceof Player player) CQtils.addMomentum(player);
-        List<Entity> entities = level().getEntities(this, this.getBoundingBox().inflate(radius), entity -> entity != getOwner()
-                && !CQtils.isFriendlyFireBetween(getOwner(), entity)
-                && (entity instanceof LivingEntity)
-                && entity.isAlive()
-                && Utils.hasLineOfSight(level(), this, entity, true));
+        // a rod zapped by a rod would zap back forever
+        List<Entity> entities = CQtils.getAttackTargets(level(), getOwner(), this.getBoundingBox().inflate(radius), entity -> !(entity instanceof LightningRodEntity)
+                && !(entity instanceof MomentumOrb)
+                && CQtils.hasLineOfSight(level(), this.getEyePosition(), entity));
         float damage = amount / entities.size() * (float) getOwner().getAttributeValue(AttributeRegistry.LIGHTNING_SPELL_POWER);
         entities.forEach(target -> {
             CQChainLightning lightning = new CQChainLightning(level(), getOwner(), target, this.getPosition(0).add(0, 2, 0));

@@ -89,13 +89,10 @@ public class VolcanoExplosion extends AoeEntity {
 
             }
             DamageSource volcano = new DamageSource(damageSources().damageTypes.getHolder(DamageTypes.VOLCANO).get(), getOwner(), getOwner());
-            var entities = level.getEntities(this, new AABB(this.position(), this.position()).inflate(radius, radius, radius), (targeted) -> !CQtils.isFriendlyFireBetween(getOwner(), targeted));
-            for (Entity target : entities) {
-                if (target instanceof LivingEntity && Utils.hasLineOfSight(target.level(), this.position(), target.getBoundingBox().getCenter(), true)) {
-                    target.hurt(volcano, damage);
-                }
+            var targets = CQtils.getAttackTargets(level, getOwner(), new AABB(this.position(), this.position()).inflate(radius, radius, radius), target -> CQtils.hasLineOfSight(level, this.position(), target));
+            for (Entity target : targets) {
+                target.hurt(volcano, damage);
             }
-            entities.clear();
         }else if (tickCount > waitTime) {
             discard();
         }

@@ -3,11 +3,9 @@ package com.example.cqsarmory.data.entity.ability;
 import com.example.cqsarmory.data.AbilityData;
 import com.example.cqsarmory.registry.EntityRegistry;
 import com.example.cqsarmory.utils.CQtils;
-import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.capabilities.magic.MagicManager;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import io.redspace.ironsspellbooks.particle.BlastwaveParticleOptions;
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -19,7 +17,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -33,7 +30,6 @@ import org.joml.Vector3f;
 
 public class AnvilProjectile extends AbilityArrow{
     private static final EntityDataAccessor<ItemStack> DATA_ITEM = SynchedEntityData.defineId(AnvilProjectile.class, EntityDataSerializers.ITEM_STACK);
-    private IntOpenHashSet piercingIgnoreEntityIds;
     public double blocksFallen;
     public double oldPosY;
 
@@ -93,11 +89,6 @@ public class AnvilProjectile extends AbilityArrow{
     }
 
     @Override
-    protected boolean canHitEntity(Entity target) {
-        return super.canHitEntity(target) && (this.piercingIgnoreEntityIds == null || !this.piercingIgnoreEntityIds.contains(target.getId()));
-    }
-
-    @Override
     protected void onHitEntity(EntityHitResult result) {
         var target = result.getEntity();
         double damage = getDamage(target);
@@ -114,18 +105,7 @@ public class AnvilProjectile extends AbilityArrow{
             if (!this.level().isClientSide) {
                 target.hurt(new DamageSource(damageType, this, getOwner()), (float) damage);
             }
-            if (this.getPierceLevel() > 0) {
-                if (this.piercingIgnoreEntityIds == null) {
-                    this.piercingIgnoreEntityIds = new IntOpenHashSet(5);
-                }
-
-                if (this.piercingIgnoreEntityIds.size() >= this.getPierceLevel() + 1) {
-                    this.discard();
-                    return;
-                }
-
-                this.piercingIgnoreEntityIds.add(result.getEntity().getId());
-            } else {
+            if (this.getPierceLevel() <= 0 || this.piercedEntities.size() >= this.getPierceLevel() + 1) {
                 discard();
             }
         }
@@ -141,18 +121,9 @@ public class AnvilProjectile extends AbilityArrow{
         Vec3 hitPos = result.getLocation();
         float damage = (float) this.getDamage(null) * 0.25f;
         float radius = (float) Math.min(1 + 0.5 * this.blocksFallen, 4);
-        int hits = 0;
-        for (LivingEntity livingentity : level.getEntitiesOfClass(LivingEntity.class, new AABB(hitPos.subtract(radius, radius, radius), hitPos.add(radius, radius, radius)))) {
-            if (livingentity != getOwner() && !CQtils.isFriendlyFireBetween(getOwner(), livingentity) && livingentity.isAlive() && livingentity.isPickable() && Utils.hasLineOfSight(level, hitPos, livingentity.getBoundingBox().getCenter(), true)) {
-                DamageSources.applyDamage(livingentity, damage, new DamageSource(damageSources().damageTypes.getHolder(DamageTypes.FALLING_ANVIL).get(), this, this.getOwner()));
-                hits++;
-            }
-        }
-
-        for (MomentumOrb orb : level.getEntitiesOfClass(MomentumOrb.class, new AABB(hitPos.subtract(radius, radius, radius), hitPos.add(radius, radius, radius)))) {
-            if (Utils.hasLineOfSight(level, hitPos, orb.getBoundingBox().getCenter(), true)) {
-                DamageSources.applyDamage(orb, damage, new DamageSource(damageSources().damageTypes.getHolder(DamageTypes.FALLING_ANVIL).get(), this, this.getOwner()));
-            }
+        var targets = CQtils.getAttackTargets(level, getOwner(), new AABB(hitPos, hitPos).inflate(radius), target -> CQtils.hasLineOfSight(level, hitPos, target));
+        for (Entity target : targets) {
+            DamageSources.applyDamage(target, damage, new DamageSource(damageSources().damageTypes.getHolder(DamageTypes.FALLING_ANVIL).get(), this, this.getOwner()));
         }
 
         Vector3f center = new Vector3f(1, 1f, 1f);
@@ -167,7 +138,7 @@ public class AnvilProjectile extends AbilityArrow{
 
         level.playSound(null, result.getBlockPos(), SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS);
         discard();
-        if (hits == 0) {
+        if (targets.isEmpty()) {
             if (getOwner() != null) {
                 AbilityData.get(getOwner()).huntersMarkConsecutiveArrowsHit = 0;
             }

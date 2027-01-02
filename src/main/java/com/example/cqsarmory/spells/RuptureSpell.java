@@ -1,7 +1,6 @@
 package com.example.cqsarmory.spells;
 
 import com.example.cqsarmory.api.AbilityAnimations;
-import com.example.cqsarmory.data.entity.ability.MomentumOrb;
 import com.example.cqsarmory.registry.CQSchoolRegistry;
 import com.example.cqsarmory.registry.CQSpellRegistry;
 import com.example.cqsarmory.registry.MobEffectRegistry;
@@ -135,13 +134,9 @@ public class RuptureSpell extends AbstractSpell {
         level.addFreshEntity(aoeEntity);
         entity.addEffect(new MobEffectInstance(MobEffectRegistry.ABSORBING_RUPTURE, 100 * spellLevel, (entities.size() * getAbsorptionPerEnemy(spellLevel)) - 1 + (int) entity.getAbsorptionAmount(), false, false, true));
         entity.setAbsorptionAmount(entity.getAbsorptionAmount() + (entities.size() * (getAbsorptionPerEnemy(spellLevel))));
-        for (Entity target : entities) {
-            if (target instanceof LivingEntity || target instanceof MomentumOrb) {
-                if (!CQtils.isFriendlyFireBetween(entity, target)) {
-                    float damage = (float) getDamage(target, entity, weaponItem);
-                    target.hurt(CQSpellRegistry.RUPTURE_SPELL.get().getDamageSource(entity.level(), null, entity), damage);
-                }
-            }
+        for (Entity target : CQtils.getAttackTargets(level, entity, entity.getBoundingBox().inflate(radius))) {
+            float damage = (float) getDamage(target, entity, weaponItem);
+            target.hurt(CQSpellRegistry.RUPTURE_SPELL.get().getDamageSource(entity.level(), null, entity), damage);
         }
 
     }

@@ -8,13 +8,16 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Predicate;
 
 public final class CQRaycaster {
@@ -119,6 +122,8 @@ public final class CQRaycaster {
 
         if (!hits.isEmpty()) {
             hits.sort(Comparator.comparingDouble(o -> o.getLocation().distanceToSqr(start)));
+            Set<Entity> wholeEntities = new HashSet<>();
+            hits.removeIf(hit -> !wholeEntities.add(CQtils.getWholeEntity(((EntityHitResult) hit).getEntity())));
             if (blockHitResult != null) hits.add(blockHitResult);
             return hits;
         }

@@ -158,14 +158,12 @@ public class ConsumeBleedSpell extends AbstractSpell {
             MagicManager.spawnParticles(level, ParticleHelper.BLOOD, target.getX(), target.getY() + .25f, target.getZ(), 100, .03, .4, .03, .4, true);
             MagicManager.spawnParticles(level, ParticleHelper.BLOOD, target.getX(), target.getY() + .25f, target.getZ(), 100, .03, .4, .03, .4, false);
             MagicManager.spawnParticles(level, new BlastwaveParticleOptions(SchoolRegistry.BLOOD.get().getTargetingColor(), explosionRadius), target.getX(), target.getBoundingBox().getCenter().y, target.getZ(), 1, 0, 0, 0, 0, true);
-            var entities = level.getEntities(null, target.getBoundingBox().inflate(explosionRadius));
-            for (Entity victim : entities) {
-                double distanceSqr = victim.distanceToSqr(target.position());
-                if (!CQtils.isFriendlyFireBetween(entity, victim) && victim.canBeHitByProjectile() && distanceSqr < explosionRadius * explosionRadius && Utils.hasLineOfSight(level, target.getBoundingBox().getCenter(), victim.getBoundingBox().getCenter(), true)) {
-                    float p = (float) (distanceSqr / (explosionRadius * explosionRadius));
-                    p = 1 - p * p * p;
-                    victim.hurt(new DamageSource(entity.level().damageSources().damageTypes.getHolder(DamageTypes.BLEEDING).get(), null, entity), damage * p);
-                }
+            var victims = CQtils.getAttackTargets(level, entity, target.getBoundingBox().inflate(explosionRadius),
+                    victim -> victim.distanceToSqr(target.position()) < explosionRadius * explosionRadius && CQtils.hasLineOfSight(level, target.getBoundingBox().getCenter(), victim));
+            for (Entity victim : victims) {
+                float p = (float) (victim.distanceToSqr(target.position()) / (explosionRadius * explosionRadius));
+                p = 1 - p * p * p;
+                victim.hurt(new DamageSource(entity.level().damageSources().damageTypes.getHolder(DamageTypes.BLEEDING).get(), null, entity), damage * p);
             }
             CameraShakeManager.addCameraShake(new CameraShakeData(level, 10, target.position(), 10, 10));
             target.removeEffect(MobEffectRegistry.BLEED);

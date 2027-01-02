@@ -1,5 +1,6 @@
 package com.example.cqsarmory.data.entity.living;
 
+import com.example.cqsarmory.utils.CQtils;
 import com.example.cqsarmory.registry.EntityRegistry;
 import io.redspace.ironsspellbooks.util.Utils;
 import net.minecraft.core.BlockPos;
@@ -17,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,7 +31,6 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import io.redspace.ironsspellbooks.entity.spells.fireball.SmallMagicFireball;
-import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Blaze;
@@ -644,10 +645,9 @@ public class ScorchedBlaze extends Blaze implements GeoEntity {
 
         private void spin() {
             ScorchedBlaze blaze = ScorchedBlaze.this;
-            for (LivingEntity victim : blaze.level().getEntitiesOfClass(LivingEntity.class, blaze.getBoundingBox().inflate(SPIN_RADIUS),
-                    entity -> entity != blaze && blaze.distanceTo(entity) <= SPIN_RADIUS && Allyship.canHurt(blaze, entity))) {
-                if (victim.hurt(blaze.damageSources().mobAttack(blaze), SPIN_DAMAGE)) {
-                    victim.knockback(SPIN_KNOCKBACK, blaze.getX() - victim.getX(), blaze.getZ() - victim.getZ());
+            for (Entity victim : CQtils.getAttackTargets(blaze.level(), blaze, blaze.getBoundingBox().inflate(SPIN_RADIUS), entity -> blaze.distanceTo(entity) <= SPIN_RADIUS)) {
+                if (victim.hurt(blaze.damageSources().mobAttack(blaze), SPIN_DAMAGE) && CQtils.getWholeEntity(victim) instanceof LivingEntity living) {
+                    living.knockback(SPIN_KNOCKBACK, blaze.getX() - living.getX(), blaze.getZ() - living.getZ());
                 }
             }
         }

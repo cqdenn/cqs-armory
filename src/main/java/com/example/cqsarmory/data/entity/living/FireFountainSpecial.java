@@ -1,5 +1,6 @@
 package com.example.cqsarmory.data.entity.living;
 
+import com.example.cqsarmory.utils.CQtils;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
 import io.redspace.skillcasting.relation.Allyship;
@@ -7,7 +8,6 @@ import io.redspace.skillcasting.util.SkillcastingUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -43,10 +43,10 @@ public class FireFountainSpecial extends ScorchedBlazeSpecial {
     }
 
     private void burn(ServerLevel level, Vec3 origin, Vec3 direction) {
-        for (Entity target : SkillcastingUtils.collectConeTargets(level, this.blaze, origin, direction, CONE_LENGTH,
-                target -> target instanceof LivingEntity && Allyship.canHurt(this.blaze, target))) {
+        for (Entity target : CQtils.nearestPieces(SkillcastingUtils.collectConeTargets(level, this.blaze, origin, direction, CONE_LENGTH,
+                target -> CQtils.canBeAttacked(target) && Allyship.canHurt(this.blaze, CQtils.getWholeEntity(target))), origin)) {
             target.hurt(this.blaze.damageSources().mobAttack(this.blaze), DAMAGE);
-            target.setRemainingFireTicks(FIRE_TICKS);
+            CQtils.getWholeEntity(target).setRemainingFireTicks(FIRE_TICKS);
         }
     }
 

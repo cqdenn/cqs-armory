@@ -1,7 +1,7 @@
 package com.example.cqsarmory.data.entity.living;
 
+import com.example.cqsarmory.utils.CQtils;
 import com.example.cqsarmory.registry.EntityRegistry;
-import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -12,6 +12,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -38,7 +39,7 @@ public class WitherBeastRib extends WitherBeastBones {
     private static final double HIT_RADIUS = 0.3;
     private static final int SKELETON_INTERVAL_TICKS = 300;
 
-    private final Set<LivingEntity> victims = new HashSet<>();
+    private final Set<Entity> victims = new HashSet<>();
     private double flown;
     private boolean planted;
     private boolean owesSkeleton;
@@ -124,13 +125,18 @@ public class WitherBeastRib extends WitherBeastBones {
         if (owner == null) {
             return;
         }
-        for (LivingEntity entity : this.level().getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(HIT_RADIUS), entity -> Allyship.canHurt(owner, entity))) {
-            AABB box = entity.getBoundingBox().inflate(HIT_RADIUS);
-            if ((box.contains(from) || box.clip(from, to).isPresent()) && this.victims.add(entity)) {
-                entity.invulnerableTime = 0;
+        for (Entity entity : CQtils.getAttackTargets(this.level(), owner, new AABB(from, to).inflate(HIT_RADIUS), entity -> isOnPath(entity, from, to))) {
+            Entity wholeEntity = CQtils.getWholeEntity(entity);
+            if (this.victims.add(wholeEntity)) {
+                wholeEntity.invulnerableTime = 0;
                 entity.hurt(this.damageSources().mobProjectile(this, owner), (float) owner.getAttributeValue(Attributes.ATTACK_DAMAGE));
             }
         }
+    }
+
+    private static boolean isOnPath(Entity entity, Vec3 from, Vec3 to) {
+        AABB box = entity.getBoundingBox().inflate(HIT_RADIUS);
+        return box.contains(from) || box.clip(from, to).isPresent();
     }
 
     private void plant(ServerLevel level) {

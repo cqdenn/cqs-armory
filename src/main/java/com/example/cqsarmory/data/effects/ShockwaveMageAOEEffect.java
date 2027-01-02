@@ -13,7 +13,6 @@ import io.redspace.ironsspellbooks.util.ParticleHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectCategory;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
@@ -26,10 +25,6 @@ import com.example.cqsarmory.utils.CQtils;
 public class ShockwaveMageAOEEffect extends NonCurableEffect {
     public ShockwaveMageAOEEffect(MobEffectCategory category, int color) {
         super(category, color);
-    }
-
-    private boolean canHit(Entity owner, Entity target) {
-        return target != owner && target.isAlive() && target.isPickable() && !target.isSpectator();
     }
 
     @Override
@@ -54,15 +49,14 @@ public class ShockwaveMageAOEEffect extends NonCurableEffect {
         var dummyLightningBolt = new LightningBolt(EntityType.LIGHTNING_BOLT, level);
         dummyLightningBolt.setDamage(0);
         dummyLightningBolt.setVisualOnly(true);
-        level.getEntities(livingEntity, livingEntity.getBoundingBox().inflate(radius, radius, radius), (target) -> !CQtils.isFriendlyFireBetween(target, livingEntity) && Utils.hasLineOfSight(level, livingEntity, target, true)).forEach(target -> {
-            if (target instanceof LivingEntity living && canHit(livingEntity, target) && living.distanceToSqr(livingEntity) < radius * radius) {
-                Vec3 dest = living.getBoundingBox().getCenter();
-                ((ServerLevel) level).sendParticles(new ZapParticleOption(dest), start.x, start.y, start.z, 1, 0, 0, 0, 0);
-                MagicManager.spawnParticles(level, ParticleHelper.ELECTRICITY, living.getX(), living.getY() + living.getBbHeight() / 2, living.getZ(), 10, living.getBbWidth() / 3, living.getBbHeight() / 3, living.getBbWidth() / 3, 0.1, false);
-                target.hurt(new DamageSource(livingEntity.damageSources().damageTypes.getHolder(DamageTypes.SHOCKWAVE_MAGE_AOE).get(), null, livingEntity), damage);
-                if (target instanceof Creeper creeper) {
-                    creeper.thunderHit((ServerLevel) level, dummyLightningBolt);
-                }
+        CQtils.getAttackTargets(level, livingEntity, livingEntity.getBoundingBox().inflate(radius, radius, radius),
+                target -> target.distanceToSqr(livingEntity) < radius * radius && CQtils.hasLineOfSight(level, livingEntity.getEyePosition(), target)).forEach(target -> {
+            Vec3 dest = target.getBoundingBox().getCenter();
+            ((ServerLevel) level).sendParticles(new ZapParticleOption(dest), start.x, start.y, start.z, 1, 0, 0, 0, 0);
+            MagicManager.spawnParticles(level, ParticleHelper.ELECTRICITY, target.getX(), target.getY() + target.getBbHeight() / 2, target.getZ(), 10, target.getBbWidth() / 3, target.getBbHeight() / 3, target.getBbWidth() / 3, 0.1, false);
+            target.hurt(new DamageSource(livingEntity.damageSources().damageTypes.getHolder(DamageTypes.SHOCKWAVE_MAGE_AOE).get(), null, livingEntity), damage);
+            if (target instanceof Creeper creeper) {
+                creeper.thunderHit((ServerLevel) level, dummyLightningBolt);
             }
         });
         for (int i = 0; i < 7; i++) {

@@ -1,5 +1,6 @@
 package com.example.cqsarmory.data.entity.goals;
 
+import com.example.cqsarmory.utils.CQtils;
 import com.example.cqsarmory.data.entity.living.WitherBeast;
 import com.example.cqsarmory.data.entity.living.WitherBeast.Stage;
 import io.redspace.ironsspellbooks.data.CameraShakeData;
@@ -7,7 +8,6 @@ import io.redspace.ironsspellbooks.data.CameraShakeManager;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.entity.mobs.wizards.GenericAnimatedWarlockAttackGoal;
 import io.redspace.skillcasting.animation.AttackAnimationData;
-import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,6 +15,7 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -259,8 +260,8 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         return attack == Attack.LEAPING_STRIKE ? LEAP_REACH : meleeRange();
     }
 
-    private boolean hasLineOfSight(LivingEntity entity) {
-        return Utils.hasLineOfSight(mob.level(), mob, entity, true);
+    private boolean hasLineOfSight(Entity entity) {
+        return CQtils.hasLineOfSight(mob.level(), mob.getEyePosition(), entity);
     }
 
     private void startAttack(Attack attack) {
@@ -433,16 +434,12 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
                 mob.level().levelEvent(LevelEvent.PARTICLES_SMASH_ATTACK, blockUnder(axeHead()), SMASH_PARTICLES);
             }
         }
-        List<LivingEntity> covered = switch (shape) {
-            case SINGLE, CHOP -> mob.distanceTo(target) <= reach(attack) ? List.of(target) : List.of();
-            case SWEEP, FULL_TURN -> hurtableWithin(mob.position(), reach(attack));
-            case AROUND_AXE -> hurtableWithin(axeHead(), AXE_LANDING_RADIUS);
+        List<Entity> covered = switch (shape) {
+            case SINGLE, CHOP -> mob.distanceTo(target) <= reach(attack) && canReach(target, shape) ? List.of(target) : List.of();
+            case SWEEP, FULL_TURN -> hurtableWithin(mob.position(), reach(attack), shape);
+            case AROUND_AXE -> hurtableWithin(axeHead(), AXE_LANDING_RADIUS, shape);
         };
-        for (LivingEntity victim : covered) {
-            if (isInArc(victim, shape) && hasLineOfSight(victim)) {
-                hurt(victim);
-            }
-        }
+        covered.forEach(this::hurt);
     }
 
     private void shakeCameras(Vec3 spot, float magnitude) {
@@ -458,12 +455,16 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         ((ServerLevel) mob.level()).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), spot.x, spot.y + 0.1, spot.z, 80, 0.7, 0.1, 0.7, 0.2);
     }
 
-    private List<LivingEntity> hurtableWithin(Vec3 center, double distance) {
-        return mob.level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, 2 * distance, 2 * distance, 2 * distance),
-                entity -> Allyship.canHurt(mob, entity) && entity.position().distanceTo(center) <= distance);
+    private List<Entity> hurtableWithin(Vec3 center, double distance, Shape shape) {
+        return CQtils.getAttackTargets(mob.level(), mob, AABB.ofSize(center, 2 * distance, 2 * distance, 2 * distance),
+                entity -> entity.position().distanceTo(center) <= distance && canReach(entity, shape));
     }
 
-    private boolean isInArc(LivingEntity entity, Shape shape) {
+    private boolean canReach(Entity entity, Shape shape) {
+        return isInArc(entity, shape) && hasLineOfSight(entity);
+    }
+
+    private boolean isInArc(Entity entity, Shape shape) {
         double cosine = facing().dot(entity.position().subtract(mob.position()).multiply(1, 0, 1).normalize());
         return switch (shape) {
             case SINGLE, CHOP -> cosine >= SINGLE_ARC_COSINE;
@@ -472,12 +473,13 @@ public class WitherBeastMechAttackGoal extends GenericAnimatedWarlockAttackGoal<
         };
     }
 
-    private void hurt(LivingEntity victim) {
+    private void hurt(Entity victim) {
         float damage = (float) mob.getAttributeValue(Attributes.ATTACK_DAMAGE) * attack.damageShare;
-        victim.invulnerableTime = 0;
+        Entity wholeVictim = CQtils.getWholeEntity(victim);
+        wholeVictim.invulnerableTime = 0;
         boolean hurt = victim.hurt(mob.damageSources().mobAttack(mob), damage);
-        if (hurt && attack == Attack.KICK) {
-            victim.knockback(KICK_KNOCKBACK, mob.getX() - victim.getX(), mob.getZ() - victim.getZ());
+        if (hurt && attack == Attack.KICK && wholeVictim instanceof LivingEntity living) {
+            living.knockback(KICK_KNOCKBACK, mob.getX() - living.getX(), mob.getZ() - living.getZ());
         }
     }
 }

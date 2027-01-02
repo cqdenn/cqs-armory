@@ -1,5 +1,7 @@
 package com.example.cqsarmory.items.weapons;
 
+import net.minecraft.world.phys.Vec3;
+import com.example.cqsarmory.utils.CQtils;
 import io.redspace.skillcasting.cast.CasterId;
 import io.redspace.skillcasting.summon.SummonManager;
 import io.redspace.ironsspellbooks.registries.SchoolRegistry;
@@ -62,15 +64,13 @@ public class SummonSwordItem extends SwordItem {
         MagicManager.spawnParticles(level, ParticleHelper.BLOOD, zombie.getX(), zombie.getY() + .25f, zombie.getZ(), 100, .03, .4, .03, .4, true);
         MagicManager.spawnParticles(level, ParticleHelper.BLOOD, zombie.getX(), zombie.getY() + .25f, zombie.getZ(), 100, .03, .4, .03, .4, false);
         MagicManager.spawnParticles(level, new BlastwaveParticleOptions(SchoolRegistry.BLOOD.get().getTargetingColor(), explosionRadius), zombie.getX(), zombie.getBoundingBox().getCenter().y, zombie.getZ(), 1, 0, 0, 0, 0, true);
-        var entities = level.getEntities(zombie, zombie.getBoundingBox().inflate(explosionRadius));
-        for (Entity victim : entities) {
-            double distanceSqr = victim.distanceToSqr(zombie.position());
-            if (distanceSqr < explosionRadius * explosionRadius && Utils.hasLineOfSight(level, zombie.getBoundingBox().getCenter(), victim.getBoundingBox().getCenter(), true)) {
-                float p = (float) (distanceSqr / (explosionRadius * explosionRadius));
-                p = 1 - p * p * p;
-                //IronsSpellbooks.LOGGER.debug("sacrifice spell damage: distance: {}, p: {}, damage: {}/{}", Math.sqrt(distanceSqr), p, damage * p, damage);
-                DamageSources.applyDamage(victim, damage * p, SpellRegistry.SACRIFICE_SPELL.get().getDamageSource(zombie.level(), null, zombie.getSummoner()));
-            }
+        Vec3 center = zombie.getBoundingBox().getCenter();
+        var entities = level.getEntities(zombie, zombie.getBoundingBox().inflate(explosionRadius), entity -> CQtils.canBeAttacked(entity)
+                && entity.distanceToSqr(zombie.position()) < explosionRadius * explosionRadius && CQtils.hasLineOfSight(level, center, entity));
+        for (Entity victim : CQtils.nearestPieces(entities, zombie.position())) {
+            float p = (float) (victim.distanceToSqr(zombie.position()) / (explosionRadius * explosionRadius));
+            p = 1 - p * p * p;
+            DamageSources.applyDamage(victim, damage * p, SpellRegistry.SACRIFICE_SPELL.get().getDamageSource(zombie.level(), null, zombie.getSummoner()));
         }
         //CameraShakeManager.addCameraShake(new CameraShakeData(10, zombie.position(), 20));
         zombie.remove(Entity.RemovalReason.KILLED);

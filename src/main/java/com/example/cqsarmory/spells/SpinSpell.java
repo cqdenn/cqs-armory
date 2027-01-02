@@ -8,7 +8,6 @@ import io.redspace.ironsspellbooks.config.spell_config.DefaultConfig;
 import io.redspace.ironsspellbooks.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.spells.SpellRarity;
 import io.redspace.skillcasting.animation.AnimationHolder;
-import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.skillcasting.cast.CastContext;
 import io.redspace.skillcasting.cast.CastType;
 import io.redspace.skillcasting.registry.SkillcastingComponentTypes;
@@ -106,16 +105,14 @@ public class SpinSpell extends AbstractSpell {
     @Override
     public void onCast(ServerLevel level, CastContext castContext) {
         if (!(castContext.entityOwner() instanceof LivingEntity entity)) return;
-        var entities = level.getEntities(entity, entity.getBoundingBox().inflate(2));
+        var targets = CQtils.getAttackTargets(level, entity, entity.getBoundingBox().inflate(2), target -> CQtils.hasLineOfSight(level, entity.position(), target));
         var damageSource = CQSpellRegistry.SPIN_SPELL.get().getDamageSource(entity.level(), null, entity);
         ItemStack weaponItem = castContext.getCastSource().isFromSlot(EquipmentSlot.OFFHAND) ? entity.getOffhandItem() : entity.getMainHandItem();
 
-        for (Entity target : entities) {
-            if (target.isAttackable() && !CQtils.isFriendlyFireBetween(entity, target) && !entity.isSpectator() && Utils.hasLineOfSight(target.level(), entity.position(), target.getBoundingBox().getCenter(), true)) {
-                float damage = (float) getDamage(target, entity, weaponItem, castContext.getSkillLevel());
-                if (target.hurt(damageSource, damage)) {
-                    EnchantmentHelper.doPostAttackEffects((ServerLevel) level, target, damageSource);
-                }
+        for (Entity target : targets) {
+            float damage = (float) getDamage(target, entity, weaponItem, castContext.getSkillLevel());
+            if (target.hurt(damageSource, damage)) {
+                EnchantmentHelper.doPostAttackEffects(level, CQtils.getWholeEntity(target), damageSource);
             }
         }
         entity.addEffect(new MobEffectInstance(MobEffectRegistry.SPIN, 11, 0, false, false, false));

@@ -1,11 +1,11 @@
 package com.example.cqsarmory.data.entity.living;
 
+import com.example.cqsarmory.utils.CQtils;
 import io.redspace.ironsspellbooks.util.Utils;
 import io.redspace.ironsspellbooks.util.ParticleHelper;
-import io.redspace.skillcasting.relation.Allyship;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -50,14 +50,15 @@ public class FireWallSpecial extends ScorchedBlazeSpecial {
         double bottom = Math.min(start.y, end.y);
         double top = Math.max(start.y, end.y) + HEIGHT;
         AABB wallBounds = new AABB(start.x, bottom, start.z, end.x, top, end.z).inflate(1);
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, wallBounds, entity -> Allyship.canHurt(this.blaze, entity))) {
-            AABB box = target.getBoundingBox();
-            double y = Mth.clamp(box.getCenter().y, bottom, top);
-            if (box.clip(new Vec3(start.x, y, start.z), new Vec3(end.x, y, end.z)).isPresent()) {
-                target.hurt(this.blaze.damageSources().mobAttack(this.blaze), DAMAGE);
-                target.setRemainingFireTicks(FIRE_TICKS);
-            }
+        for (Entity target : CQtils.getAttackTargets(level, this.blaze, wallBounds, entity -> touchesWall(entity.getBoundingBox(), start, end, bottom, top))) {
+            target.hurt(this.blaze.damageSources().mobAttack(this.blaze), DAMAGE);
+            CQtils.getWholeEntity(target).setRemainingFireTicks(FIRE_TICKS);
         }
+    }
+
+    private static boolean touchesWall(AABB box, Vec3 start, Vec3 end, double bottom, double top) {
+        double y = Mth.clamp(box.getCenter().y, bottom, top);
+        return box.clip(new Vec3(start.x, y, start.z), new Vec3(end.x, y, end.z)).isPresent();
     }
 
     private static void spawnFlames(Level level, Vec3 start, Vec3 end) {
